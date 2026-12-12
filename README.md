@@ -40,3 +40,12 @@ Semua akun dummy menggunakan password: **`password`**
 ## Cara Mengganti Merk Mesin Fingerprint Nanti
 
 Buka file `config/fingerprint_config.php`, lalu ubah baris `'active_brand'` sesuai merk alat yang digunakan (`zkteco`, `fingerspot`, `solution`, atau `custom`). Kode utama tidak perlu diubah.
+
+## Fitur Tambahan Terbaru (Desa Neglasari, Kec. Jatiwaras, Kab. Tasikmalaya)
+
+- **Jam Live WIB Real-Time (`components/jam.php`)**: Sinkron waktu server `Asia/Jakarta` + status live *Jam Kerja Berlangsung / Di Luar Jam Kerja* di Dashboard, Absen, Laporan, Jadwal Sholat, dan Login.
+- **Jadwal Sholat Otomatis + Display Masjid (`jadwal_sholat.php`, `components/jadwal_sholat_widget.php`)**: Terhubung ke API Aladhan (Tasikmalaya, metode Kemenag RI / 20), highlight hitung mundur sholat berikutnya, serta fallback manual Admin saat offline. Lokasi dapat diubah melalui `config/jadwal_sholat_config.php`.
+- **Nuansa Profil Desa Sunda & Foto Kantor Desa**: Sambutan dinamis khas Sunda (*Sampurasun, Wilujeng Sumping — Wilujeng Enjing/Siang/Sonten/Wengi*) dan latar foto asli Kantor Desa Neglasari (`assets/img/kantor_desa_neglasari.jpg`).
+- **Pas Foto Profil Formal Pegawai**: Wajib unggah pas foto latar biru/merah saat registrasi (`pages/register.php`) dan dapat dikelola Admin pada menu Data Pegawai.
+
+Selengkapnya baca dokumentasi lengkap di **[DOKUMENTASI_FITUR.md](DOKUMENTASI_FITUR.md)**.
