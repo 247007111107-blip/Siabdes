@@ -28,7 +28,7 @@ if ($pegawaiId > 0) {
     $sql .= ' AND a.pegawai_id = :pid';
     $params[':pid'] = $pegawaiId;
 }
-if (in_array($metode, ['FINGERPRINT', 'MANUAL', 'QR_CODE'], true)) {
+if (in_array($metode, ['FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR'], true)) {
     $sql .= ' AND a.metode = :metode';
     $params[':metode'] = $metode;
 }
@@ -56,6 +56,7 @@ require_once __DIR__ . '/layout_header.php';
                 Kode warna metode:
                 <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">FINGERPRINT</span>
                 <span class="inline-block px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-semibold ml-1">QR_CODE</span>
+                <span class="inline-block px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-semibold ml-1">DINAS LUAR</span>
                 <span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold ml-1">MANUAL (Disetujui)</span>
             </p>
         </div>
@@ -63,6 +64,10 @@ require_once __DIR__ . '/layout_header.php';
             <a href="<?= e(url('pages/qr_absen.php')) ?>"
                class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition">
                 + Absen QR Code
+            </a>
+            <a href="<?= e(url('pages/dinas_luar.php')) ?>"
+               class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+                + Dinas Luar
             </a>
             <a href="<?= e(url('pages/absen_manual.php')) ?>"
                class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
@@ -100,6 +105,7 @@ require_once __DIR__ . '/layout_header.php';
                 <option value="">Semua Metode</option>
                 <option value="FINGERPRINT" <?= $metode === 'FINGERPRINT' ? 'selected' : '' ?>>FINGERPRINT</option>
                 <option value="QR_CODE" <?= $metode === 'QR_CODE' ? 'selected' : '' ?>>QR_CODE</option>
+                <option value="DINAS_LUAR" <?= $metode === 'DINAS_LUAR' ? 'selected' : '' ?>>DINAS LUAR</option>
                 <option value="MANUAL" <?= $metode === 'MANUAL' ? 'selected' : '' ?>>MANUAL</option>
             </select>
         </div>

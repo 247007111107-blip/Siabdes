@@ -23,7 +23,7 @@ if ($pegawaiId > 0) {
     $sql .= ' AND a.pegawai_id = :pid';
     $params[':pid'] = $pegawaiId;
 }
-if (in_array($metode, ['FINGERPRINT', 'MANUAL', 'QR_CODE'], true)) {
+if (in_array($metode, ['FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR'], true)) {
     $sql .= ' AND a.metode = :metode';
     $params[':metode'] = $metode;
 }
@@ -37,6 +37,7 @@ $dataLaporan = $stmt->fetchAll();
 $totAll    = count($dataLaporan);
 $totFinger = 0;
 $totQr     = 0;
+$totDinas  = 0;
 $totManual = 0;
 $totTelat  = 0;
 foreach ($dataLaporan as $d) {
@@ -44,6 +45,8 @@ foreach ($dataLaporan as $d) {
         $totManual++;
     } elseif ($d['metode'] === 'QR_CODE') {
         $totQr++;
+    } elseif ($d['metode'] === 'DINAS_LUAR') {
+        $totDinas++;
     } else {
         $totFinger++;
     }
@@ -111,6 +114,7 @@ require_once __DIR__ . '/../pages/layout_header.php';
                     <option value="">Semua Metode</option>
                     <option value="FINGERPRINT" <?= $metode === 'FINGERPRINT' ? 'selected' : '' ?>>FINGERPRINT</option>
                     <option value="QR_CODE" <?= $metode === 'QR_CODE' ? 'selected' : '' ?>>QR_CODE</option>
+                    <option value="DINAS_LUAR" <?= $metode === 'DINAS_LUAR' ? 'selected' : '' ?>>DINAS LUAR</option>
                     <option value="MANUAL" <?= $metode === 'MANUAL' ? 'selected' : '' ?>>MANUAL</option>
                 </select>
             </div>
@@ -122,7 +126,7 @@ require_once __DIR__ . '/../pages/layout_header.php';
     </div>
 
     <!-- Ringkasan Angka -->
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <div class="bg-white rounded-2xl p-4 border border-slate-200">
             <div class="text-xs text-slate-500">Total Kehadiran</div>
             <div class="text-2xl font-extrabold text-slate-800 mt-1"><?= $totAll ?></div>
@@ -134,6 +138,10 @@ require_once __DIR__ . '/../pages/layout_header.php';
         <div class="bg-sky-50 rounded-2xl p-4 border border-sky-200">
             <div class="text-xs text-sky-700 font-semibold">Metode QR Code</div>
             <div class="text-2xl font-extrabold text-sky-800 mt-1"><?= $totQr ?></div>
+        </div>
+        <div class="bg-indigo-50 rounded-2xl p-4 border border-indigo-200">
+            <div class="text-xs text-indigo-700 font-semibold">Dinas Luar (ACC)</div>
+            <div class="text-2xl font-extrabold text-indigo-800 mt-1"><?= $totDinas ?></div>
         </div>
         <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200">
             <div class="text-xs text-amber-800 font-semibold">Metode Manual (ACC)</div>

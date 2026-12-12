@@ -97,12 +97,16 @@
                 ? '<div class="text-[11px] mt-1.5 text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">Catatan: Akurasi lokasi perangkat saat ini masih kasar (±' + acc + ' m, umum terjadi di laptop/PC tanpa chip GPS). Untuk hasil paling presisi, buka dari HP dengan GPS aktif atau klik Muat Ulang GPS.</div>'
                 : '';
 
-            if (jarak <= options.maxRadius) {
+            if (options.noRadiusLimit || jarak <= options.maxRadius) {
+                const statusTitle = options.noRadiusLimit
+                    ? 'Lokasi Tugas Luar Kota Terdeteksi (Bebas Batas Radius Kantor)'
+                    : 'Lokasi Valid — Dalam Radius Kantor Desa Neglasari';
                 setStatus(
                     'ok',
-                    '<div class="font-semibold">Lokasi Valid — Dalam Radius Kantor Desa Neglasari</div>' +
+                    '<div class="font-semibold">' + statusTitle + '</div>' +
                     '<div class="text-xs mt-1">Koordinat Anda: <span class="font-mono">' + lat.toFixed(6) + ', ' + lon.toFixed(6) + '</span>' +
-                    ' | Jarak: <strong>' + formatJarak(jarak) + '</strong> (Batas: ' + options.maxRadius + ' m) | Akurasi ±' + acc + ' m</div>' +
+                    ' | Jarak dari Kantor: <strong>' + formatJarak(jarak) + '</strong>' +
+                    (options.noRadiusLimit ? '' : ' (Batas: ' + options.maxRadius + ' m)') + ' | Akurasi ±' + acc + ' m</div>' +
                     lowAccNote
                 );
                 if (btnSubmit) btnSubmit.disabled = false;
@@ -187,6 +191,20 @@
             submitId: 'btn-submit-qr-manual',
             outOfRangeMessage: 'Absen QR Code hanya dapat dilakukan di area Kantor Desa Neglasari.',
             onChange: onChange
+        });
+    };
+
+    /**
+     * Inisialisasi GPS pada halaman dinas_luar.php (bebas radius kantor desa, tetap rekam koordinat lokasi tugas)
+     */
+    window.initDinasLuarGPS = function (kantorLat, kantorLon, maxRadius) {
+        initRadiusGPS({
+            kantorLat,
+            kantorLon,
+            maxRadius,
+            required: true,
+            noRadiusLimit: true,
+            submitId: 'btn-submit-dinas'
         });
     };
 

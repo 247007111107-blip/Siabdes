@@ -22,7 +22,7 @@ if ($pegawaiId > 0) {
     $sql .= ' AND a.pegawai_id = :pid';
     $params[':pid'] = $pegawaiId;
 }
-if (in_array($metode, ['FINGERPRINT', 'MANUAL', 'QR_CODE'], true)) {
+if (in_array($metode, ['FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR'], true)) {
     $sql .= ' AND a.metode = :metode';
     $params[':metode'] = $metode;
 }
@@ -57,6 +57,7 @@ if ($format === 'excel') {
             .kop { border: none; text-align: center; font-weight: bold; }
             .fp { background-color: #d1fae5; color: #065f46; font-weight: bold; text-align: center; }
             .qr { background-color: #e0f2fe; color: #075985; font-weight: bold; text-align: center; }
+            .dl { background-color: #e0e7ff; color: #3730a3; font-weight: bold; text-align: center; }
             .mn { background-color: #fef3c7; color: #92400e; font-weight: bold; text-align: center; }
         </style>
     </head>
@@ -144,7 +145,7 @@ if ($format === 'excel') {
                 <div class="text-sm font-bold tracking-wider uppercase text-slate-700">PEMERINTAH KABUPATEN TASIKMALAYA</div>
                 <div class="text-xl font-extrabold tracking-wide uppercase"><?= e(KOP_PEMERINTAH) ?></div>
                 <div class="text-base font-bold uppercase"><?= e(INSTANSI_NAME) ?></div>
-                <div class="text-xs text-slate-600 mt-1">SIABDES &mdash; Sistem Absensi Hybrid (Fingerprint, QR Code &amp; Manual Terverifikasi)</div>
+                <div class="text-xs text-slate-600 mt-1">SIABDES &mdash; Sistem Absensi Hybrid (Fingerprint, QR Code, Dinas Luar &amp; Manual Terverifikasi)</div>
             </div>
             <div class="w-20 shrink-0 hidden sm:block"></div>
         </div>

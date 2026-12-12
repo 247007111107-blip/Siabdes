@@ -16,6 +16,7 @@ $bgKantorUrl = url('assets/img/kantor_desa_neglasari.jpg');
 
 if ($isAdminOrKades) {
     ensureFotoProfilColumn($pdo);
+    ensureDinasLuarSchema($pdo);
 
     $totalPegawai = (int)$pdo->query('SELECT COUNT(*) FROM pegawai WHERE status_aktif = 1')->fetchColumn();
 
@@ -62,6 +63,16 @@ if ($isAdminOrKades) {
          LIMIT 5"
     );
     $listPending = $stmtListPending->fetchAll();
+
+    $pendingDinas = (int)$pdo->query("SELECT COUNT(*) FROM dinas_luar WHERE status_approval = 'MENUNGGU'")->fetchColumn();
+    $listPendingDinas = $pdo->query(
+        "SELECT dl.id, dl.tanggal_mulai, dl.tanggal_selesai, dl.tujuan_instansi, dl.kota_lokasi, p.nama, p.jabatan, p.foto_profil
+         FROM dinas_luar dl
+         JOIN pegawai p ON p.id = dl.pegawai_id
+         WHERE dl.status_approval = 'MENUNGGU'
+         ORDER BY dl.created_at DESC
+         LIMIT 5"
+    )->fetchAll();
 
     // Daftar seluruh pegawai aktif beserta status kehadirannya hari ini (Tepat waktu, Terlambat, Pending Manual, Belum hadir)
     $stmtDaftarToday = $pdo->prepare(
@@ -152,6 +163,10 @@ require_once __DIR__ . '/layout_header.php';
                class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-extrabold shadow transition">
                 Absen Manual Darurat
             </a>
+            <a href="<?= e(url('pages/dinas_luar.php')) ?>"
+               class="px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-extrabold shadow transition">
+                Dinas Luar
+            </a>
             <?php if ($isAdminOrKades): ?>
                 <a href="<?= e(url('pages/qr_display.php')) ?>"
                    class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white border border-white/25 text-xs font-semibold transition">
@@ -225,7 +240,9 @@ require_once __DIR__ . '/layout_header.php';
             </div>
             <div class="text-3xl font-extrabold text-slate-800 mt-3"><?= str_pad((string)($pendingTodayCount + $belumHadirHariIni), 2, '0', STR_PAD_LEFT) ?></div>
             <div class="text-xs text-slate-500 mt-1">
-                <strong class="text-blue-600"><?= $pendingManual ?> pending ACC</strong> &bull; <?= $belumHadirHariIni ?> belum hadir
+                <strong class="text-blue-600"><?= $pendingManual ?> manual</strong> &bull;
+                <strong class="text-indigo-600"><?= $pendingDinas ?> dinas luar</strong> &bull;
+                <?= $belumHadirHariIni ?> belum hadir
             </div>
         </a>
     </div>
@@ -255,6 +272,38 @@ require_once __DIR__ . '/layout_header.php';
                         </div>
                         <a href="<?= e(url('pages/absen_manual_approve.php?status=MENUNGGU')) ?>"
                            class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold shrink-0 transition">
+                            Verifikasi
+                        </a>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <?php if (!empty($listPendingDinas)): ?>
+        <!-- Panel Ringkas: Pengajuan Dinas Luar Menunggu Verifikasi -->
+        <div class="mb-6 bg-indigo-50/70 rounded-2xl border border-indigo-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-indigo-200/80 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="h-2.5 w-2.5 rounded-full bg-indigo-500 animate-pulse"></span>
+                    <h4 class="text-sm font-bold text-indigo-950">Menunggu Verifikasi Dinas Luar (<?= count($listPendingDinas) ?>)</h4>
+                </div>
+                <a href="<?= e(url('pages/dinas_luar_approve.php?status=MENUNGGU')) ?>" class="text-xs font-bold text-indigo-800 hover:underline">Lihat Semua &rarr;</a>
+            </div>
+            <div class="divide-y divide-indigo-200/60">
+                <?php foreach ($listPendingDinas as $dl): ?>
+                    <div class="px-5 py-3 flex items-center justify-between gap-3 text-xs bg-white/70">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <?= renderAvatarProfil($dl['foto_profil'] ?? null, $dl['nama'], 'h-9 w-9', 'text-[11px]') ?>
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 truncate"><?= e($dl['nama']) ?> <span class="font-normal text-slate-500">(<?= e($dl['jabatan']) ?>)</span></div>
+                                <div class="text-indigo-800 font-medium mt-0.5 truncate">
+                                    <?= e($dl['tujuan_instansi']) ?> (<?= e($dl['kota_lokasi']) ?>) &bull; <?= e(formatTanggalIndo($dl['tanggal_mulai'])) ?>
+                                </div>
+                            </div>
+                        </div>
+                        <a href="<?= e(url('pages/dinas_luar_approve.php?status=MENUNGGU')) ?>"
+                           class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shrink-0 transition">
                             Verifikasi
                         </a>
                     </div>

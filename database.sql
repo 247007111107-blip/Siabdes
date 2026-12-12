@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS `jadwal_kerja` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ==========================================================
--- 3. TABEL ABSENSI (Rekap kehadiran sah: FINGERPRINT & MANUAL)
+-- 3. TABEL ABSENSI (Rekap kehadiran sah: FINGERPRINT, QR_CODE, MANUAL, DINAS_LUAR)
 -- ==========================================================
 CREATE TABLE IF NOT EXISTS `absensi` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -56,8 +56,8 @@ CREATE TABLE IF NOT EXISTS `absensi` (
     `tanggal` DATE NOT NULL,
     `jam_masuk` TIME DEFAULT NULL,
     `jam_pulang` TIME DEFAULT NULL,
-    `metode` ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE') NOT NULL DEFAULT 'FINGERPRINT',
-    `metode_pulang` ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE') DEFAULT NULL,
+    `metode` ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR') NOT NULL DEFAULT 'FINGERPRINT',
+    `metode_pulang` ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR') DEFAULT NULL,
     `status_kehadiran` ENUM('TEPAT_WAKTU', 'TERLAMBAT', 'TIDAK_HADIR') NOT NULL DEFAULT 'TEPAT_WAKTU',
     `menit_terlambat` INT NOT NULL DEFAULT 0,
     `keterangan` TEXT DEFAULT NULL,
@@ -130,6 +130,34 @@ CREATE TABLE IF NOT EXISTS `qr_tokens` (
     KEY `idx_qr_expires` (`expires_at`),
     KEY `idx_qr_tanggal` (`tanggal`),
     CONSTRAINT `fk_qr_creator` FOREIGN KEY (`created_by`) REFERENCES `pegawai`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ==========================================================
+-- 7. TABEL DINAS LUAR (Perjalanan Dinas Luar Kota + Verifikasi)
+-- ==========================================================
+CREATE TABLE IF NOT EXISTS `dinas_luar` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `pegawai_id` INT NOT NULL,
+    `tanggal_mulai` DATE NOT NULL,
+    `tanggal_selesai` DATE NOT NULL,
+    `tujuan_instansi` VARCHAR(150) NOT NULL,
+    `kota_lokasi` VARCHAR(100) NOT NULL,
+    `keperluan` TEXT NOT NULL,
+    `nomor_spt` VARCHAR(100) DEFAULT NULL,
+    `foto_spt` VARCHAR(255) NOT NULL,
+    `foto_kegiatan` VARCHAR(255) NOT NULL,
+    `latitude` DECIMAL(10, 8) NOT NULL,
+    `longitude` DECIMAL(11, 8) NOT NULL,
+    `jarak_kantor_meter` INT NOT NULL DEFAULT 0,
+    `status_approval` ENUM('MENUNGGU', 'DISETUJUI', 'DITOLAK') NOT NULL DEFAULT 'MENUNGGU',
+    `approved_by` INT DEFAULT NULL,
+    `catatan_approval` TEXT DEFAULT NULL,
+    `approved_at` DATETIME DEFAULT NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY `idx_dl_status` (`status_approval`),
+    KEY `idx_dl_tanggal` (`tanggal_mulai`, `tanggal_selesai`),
+    CONSTRAINT `fk_dl_pegawai` FOREIGN KEY (`pegawai_id`) REFERENCES `pegawai`(`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_dl_approver` FOREIGN KEY (`approved_by`) REFERENCES `pegawai`(`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ==========================================================

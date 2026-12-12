@@ -15,11 +15,15 @@ if (!array_key_exists('foto_profil', $currentUser)) {
     $_SESSION['user']['foto_profil'] = $currentUser['foto_profil'];
 }
 
-// Hitung pengajuan manual pending untuk badge notifikasi Admin & Kepala Desa
+// Hitung pengajuan manual & dinas luar pending untuk badge notifikasi Admin & Kepala Desa
 $pendingManualCount = 0;
+$pendingDinasCount  = 0;
 if (in_array($currentUser['role'], ['admin', 'kepala_desa'], true)) {
+    ensureDinasLuarSchema($pdo);
     $stmtPending = $pdo->query("SELECT COUNT(*) FROM absensi_manual WHERE status_approval = 'MENUNGGU'");
     $pendingManualCount = (int)$stmtPending->fetchColumn();
+    $stmtPendingDl = $pdo->query("SELECT COUNT(*) FROM dinas_luar WHERE status_approval = 'MENUNGGU'");
+    $pendingDinasCount = (int)$stmtPendingDl->fetchColumn();
 }
 
 $flash = getFlash();
@@ -78,6 +82,10 @@ $flash = getFlash();
                 <span>Absen Manual Darurat</span>
                 <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400 text-amber-950 font-bold">WEB</span>
             </a>
+            <a href="<?= e(url('pages/dinas_luar.php')) ?>" class="<?= $navClass('dinas_luar') ?>">
+                <span>Dinas Luar / Tugas Luar</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-400 text-indigo-950 font-bold">DL</span>
+            </a>
 
             <?php if (in_array($currentUser['role'], ['admin', 'kepala_desa'], true)): ?>
                 <a href="<?= e(url('pages/qr_display.php')) ?>" class="<?= $navClass('qr_display') ?>">
@@ -87,6 +95,12 @@ $flash = getFlash();
                     <span>Verifikasi Manual</span>
                     <?php if ($pendingManualCount > 0): ?>
                         <span class="text-xs px-2 py-0.5 rounded-full bg-rose-500 text-white font-bold"><?= $pendingManualCount ?></span>
+                    <?php endif; ?>
+                </a>
+                <a href="<?= e(url('pages/dinas_luar_approve.php')) ?>" class="<?= $navClass('dinas_approve') ?>">
+                    <span>Verifikasi Dinas Luar</span>
+                    <?php if ($pendingDinasCount > 0): ?>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500 text-white font-bold"><?= $pendingDinasCount ?></span>
                     <?php endif; ?>
                 </a>
             <?php endif; ?>

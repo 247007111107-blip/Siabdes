@@ -227,17 +227,17 @@ function hitungJarakMeter(float $lat1, float $lon1, float $lat2, float $lon2): i
 }
 
 /**
- * Validasi dan upload file foto (Selfie / Bukti) secara aman
+ * Validasi dan upload file foto/dokumen secara aman
  */
-function uploadFotoAman(array $file, string $subFolder, string $prefix): array
+function uploadLampiranAman(array $file, string $subFolder, string $prefix, bool $allowPdf = false, string $emptyMsg = 'File foto wajib diunggah.'): array
 {
     if (!isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
-        return ['ok' => false, 'error' => 'File foto wajib diunggah.'];
+        return ['ok' => false, 'error' => $emptyMsg];
     }
 
     $maxBytes = 3 * 1024 * 1024; // 3 MB
     if ($file['size'] > $maxBytes) {
-        return ['ok' => false, 'error' => 'Ukuran foto maksimal 3 MB.'];
+        return ['ok' => false, 'error' => 'Ukuran file maksimal 3 MB.'];
     }
 
     $finfo = new finfo(FILEINFO_MIME_TYPE);
@@ -247,9 +247,13 @@ function uploadFotoAman(array $file, string $subFolder, string $prefix): array
         'image/png'  => 'png',
         'image/webp' => 'webp',
     ];
+    if ($allowPdf) {
+        $allowedMimes['application/pdf'] = 'pdf';
+    }
 
     if (!isset($allowedMimes[$mime])) {
-        return ['ok' => false, 'error' => 'Format foto harus JPG, PNG, atau WEBP.'];
+        $label = $allowPdf ? 'JPG, PNG, WEBP, atau PDF' : 'JPG, PNG, atau WEBP';
+        return ['ok' => false, 'error' => "Format file harus {$label}."];
     }
 
     $targetDir = ROOT_PATH . '/assets/uploads/' . trim($subFolder, '/');
@@ -262,10 +266,18 @@ function uploadFotoAman(array $file, string $subFolder, string $prefix): array
     $destPath = $targetDir . '/' . $fileName;
 
     if (!move_uploaded_file($file['tmp_name'], $destPath)) {
-        return ['ok' => false, 'error' => 'Gagal menyimpan file foto ke server.'];
+        return ['ok' => false, 'error' => 'Gagal menyimpan file ke server.'];
     }
 
     return ['ok' => true, 'filename' => $fileName];
+}
+
+/**
+ * Validasi dan upload file foto (Selfie / Bukti) secara aman
+ */
+function uploadFotoAman(array $file, string $subFolder, string $prefix): array
+{
+    return uploadLampiranAman($file, $subFolder, $prefix, false, 'File foto wajib diunggah.');
 }
 
 /**
@@ -410,11 +422,11 @@ function ensureQrSchema(PDO $pdo): void
 
     try {
         $colMetode = $pdo->query("SHOW COLUMNS FROM absensi LIKE 'metode'")->fetch();
-        if ($colMetode && stripos((string)$colMetode['Type'], 'QR_CODE') === false) {
+        if ($colMetode && (stripos((string)$colMetode['Type'], 'QR_CODE') === false || stripos((string)$colMetode['Type'], 'DINAS_LUAR') === false)) {
             $pdo->exec(
                 "ALTER TABLE absensi
-                 MODIFY COLUMN metode ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE') NOT NULL DEFAULT 'FINGERPRINT',
-                 MODIFY COLUMN metode_pulang ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE') DEFAULT NULL"
+                 MODIFY COLUMN metode ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR') NOT NULL DEFAULT 'FINGERPRINT',
+                 MODIFY COLUMN metode_pulang ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR') DEFAULT NULL"
             );
         }
 
@@ -468,6 +480,57 @@ function infoMetodeAbsensi(string $metode): array
             'printClass' => 'bg-sky-100 text-sky-900',
             'excelClass' => 'qr',
         ],
+        'DINAS_LUAR' => [
+            'label'      => 'DINAS LUAR',
+            'badgeClass' => 'bg-indigo-100 text-indigo-800 border-indigo-300',
+            'rowClass'   => 'bg-indigo-50/40 hover:bg-indigo-50',
+            'printClass' => 'bg-indigo-100 text-indigo-900',
+            'excelClass' => 'dl',
+        ],
     ];
     return $map[$metode] ?? $map['FINGERPRINT'];
+}
+
+/**
+ * Memastikan tabel & kolom untuk fitur Perjalanan Dinas Luar (DINAS_LUAR) tersedia
+ */
+function ensureDinasLuarSchema(PDO $pdo): void
+{
+    static $checked = false;
+    if ($checked) {
+        return;
+    }
+    $checked = true;
+
+    ensureQrSchema($pdo);
+    try {
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS dinas_luar (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                pegawai_id INT NOT NULL,
+                tanggal_mulai DATE NOT NULL,
+                tanggal_selesai DATE NOT NULL,
+                tujuan_instansi VARCHAR(150) NOT NULL,
+                kota_lokasi VARCHAR(100) NOT NULL,
+                keperluan TEXT NOT NULL,
+                nomor_spt VARCHAR(100) DEFAULT NULL,
+                foto_spt VARCHAR(255) NOT NULL,
+                foto_kegiatan VARCHAR(255) NOT NULL,
+                latitude DECIMAL(10, 8) NOT NULL,
+                longitude DECIMAL(11, 8) NOT NULL,
+                jarak_kantor_meter INT NOT NULL DEFAULT 0,
+                status_approval ENUM('MENUNGGU', 'DISETUJUI', 'DITOLAK') NOT NULL DEFAULT 'MENUNGGU',
+                approved_by INT DEFAULT NULL,
+                catatan_approval TEXT DEFAULT NULL,
+                approved_at DATETIME DEFAULT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_dl_status (status_approval),
+                KEY idx_dl_tanggal (tanggal_mulai, tanggal_selesai),
+                CONSTRAINT fk_dl_pegawai FOREIGN KEY (pegawai_id) REFERENCES pegawai(id) ON DELETE CASCADE,
+                CONSTRAINT fk_dl_approver FOREIGN KEY (approved_by) REFERENCES pegawai(id) ON DELETE SET NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+    } catch (Throwable $e) {
+        // Abaikan jika user DB tidak memiliki hak CREATE
+    }
 }
