@@ -23,7 +23,7 @@ if ($pegawaiId > 0) {
     $sql .= ' AND a.pegawai_id = :pid';
     $params[':pid'] = $pegawaiId;
 }
-if (in_array($metode, ['FINGERPRINT', 'MANUAL'], true)) {
+if (in_array($metode, ['FINGERPRINT', 'MANUAL', 'QR_CODE'], true)) {
     $sql .= ' AND a.metode = :metode';
     $params[':metode'] = $metode;
 }
@@ -36,11 +36,14 @@ $dataLaporan = $stmt->fetchAll();
 // Hitung ringkasan
 $totAll    = count($dataLaporan);
 $totFinger = 0;
+$totQr     = 0;
 $totManual = 0;
 $totTelat  = 0;
 foreach ($dataLaporan as $d) {
     if ($d['metode'] === 'MANUAL') {
         $totManual++;
+    } elseif ($d['metode'] === 'QR_CODE') {
+        $totQr++;
     } else {
         $totFinger++;
     }
@@ -107,6 +110,7 @@ require_once __DIR__ . '/../pages/layout_header.php';
                 <select name="metode" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
                     <option value="">Semua Metode</option>
                     <option value="FINGERPRINT" <?= $metode === 'FINGERPRINT' ? 'selected' : '' ?>>FINGERPRINT</option>
+                    <option value="QR_CODE" <?= $metode === 'QR_CODE' ? 'selected' : '' ?>>QR_CODE</option>
                     <option value="MANUAL" <?= $metode === 'MANUAL' ? 'selected' : '' ?>>MANUAL</option>
                 </select>
             </div>
@@ -118,7 +122,7 @@ require_once __DIR__ . '/../pages/layout_header.php';
     </div>
 
     <!-- Ringkasan Angka -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <div class="bg-white rounded-2xl p-4 border border-slate-200">
             <div class="text-xs text-slate-500">Total Kehadiran</div>
             <div class="text-2xl font-extrabold text-slate-800 mt-1"><?= $totAll ?></div>
@@ -126,6 +130,10 @@ require_once __DIR__ . '/../pages/layout_header.php';
         <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-200">
             <div class="text-xs text-emerald-700 font-semibold">Metode Fingerprint</div>
             <div class="text-2xl font-extrabold text-emerald-800 mt-1"><?= $totFinger ?></div>
+        </div>
+        <div class="bg-sky-50 rounded-2xl p-4 border border-sky-200">
+            <div class="text-xs text-sky-700 font-semibold">Metode QR Code</div>
+            <div class="text-2xl font-extrabold text-sky-800 mt-1"><?= $totQr ?></div>
         </div>
         <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200">
             <div class="text-xs text-amber-800 font-semibold">Metode Manual (ACC)</div>
@@ -161,7 +169,8 @@ require_once __DIR__ . '/../pages/layout_header.php';
                         </tr>
                     <?php else: ?>
                         <?php foreach ($dataLaporan as $idx => $row): ?>
-                            <tr class="<?= $row['metode'] === 'MANUAL' ? 'bg-amber-50/40' : '' ?>">
+                            <?php $mInfo = infoMetodeAbsensi($row['metode']); ?>
+                            <tr class="<?= $mInfo['rowClass'] ?>">
                                 <td class="px-4 py-3 text-center text-xs text-slate-500"><?= $idx + 1 ?></td>
                                 <td class="px-4 py-3 whitespace-nowrap text-xs"><?= e(formatTanggalIndo($row['tanggal'])) ?></td>
                                 <td class="px-4 py-3">
@@ -172,11 +181,7 @@ require_once __DIR__ . '/../pages/layout_header.php';
                                 <td class="px-4 py-3 text-center font-mono text-xs"><?= $row['jam_masuk'] ? e(substr($row['jam_masuk'], 0, 5)) : '-' ?></td>
                                 <td class="px-4 py-3 text-center font-mono text-xs"><?= $row['jam_pulang'] ? e(substr($row['jam_pulang'], 0, 5)) : '-' ?></td>
                                 <td class="px-4 py-3 text-center">
-                                    <?php if ($row['metode'] === 'MANUAL'): ?>
-                                        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">MANUAL</span>
-                                    <?php else: ?>
-                                        <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">FINGERPRINT</span>
-                                    <?php endif; ?>
+                                    <span class="px-2 py-0.5 rounded-full border text-[11px] font-bold <?= $mInfo['badgeClass'] ?>"><?= e($mInfo['label']) ?></span>
                                 </td>
                                 <td class="px-4 py-3 text-center text-xs">
                                     <?= $row['status_kehadiran'] === 'TERLAMBAT' ? 'Terlambat (+' . (int)$row['menit_terlambat'] . ' mnt)' : 'Tepat Waktu' ?>

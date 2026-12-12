@@ -5,6 +5,7 @@ require_once __DIR__ . '/../config/koneksi.php';
 require_once __DIR__ . '/../config/function.php';
 
 $currentUser = requireRole(['admin']);
+ensureQrSchema($pdo);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrf($_POST['csrf_token'] ?? '')) {
     setFlash('error', 'Permintaan tidak valid.');
@@ -20,6 +21,7 @@ $hariKerjaArr   = $_POST['hari_kerja'] ?? [];
 $latKantor      = (float)($_POST['latitude_kantor'] ?? -6.91746390);
 $lonKantor      = (float)($_POST['longitude_kantor'] ?? 107.61912280);
 $radiusMeter    = (int)($_POST['radius_meter'] ?? 150);
+$qrWajibGps     = isset($_POST['qr_wajib_gps']) ? 1 : 0;
 
 $validHari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 $hariTerpilih = array_values(array_intersect($validHari, is_array($hariKerjaArr) ? $hariKerjaArr : []));
@@ -53,6 +55,7 @@ $stmt = $pdo->prepare(
         latitude_kantor = :lat,
         longitude_kantor = :lon,
         radius_meter = :radius,
+        qr_wajib_gps = :qrgps,
         updated_by = :uid
      WHERE id = :id'
 );
@@ -65,6 +68,7 @@ $stmt->execute([
     ':lat'       => $latKantor,
     ':lon'       => $lonKantor,
     ':radius'    => $radiusMeter,
+    ':qrgps'     => $qrWajibGps,
     ':uid'       => $currentUser['id'],
     ':id'        => $id,
 ]);

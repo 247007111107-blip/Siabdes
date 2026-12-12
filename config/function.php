@@ -111,7 +111,11 @@ function getJadwalKerja(PDO $pdo): array
             'latitude_kantor'  => -7.46684070,
             'longitude_kantor' => 108.22251010,
             'radius_meter'     => 150,
+            'qr_wajib_gps'     => 1,
         ];
+    }
+    if (!array_key_exists('qr_wajib_gps', $jadwal)) {
+        $jadwal['qr_wajib_gps'] = 1;
     }
     return $jadwal;
 }
@@ -352,4 +356,79 @@ function renderAvatarProfil(?string $fotoProfil, string $nama, string $sizeClass
         return '<img src="' . e($fotoUrl) . '" alt="Foto ' . e($nama) . '" class="' . e($sizeClass) . ' rounded-full object-cover object-top border-2 border-white/80 shadow-sm shrink-0 bg-slate-200">';
     }
     return '<div class="' . e($sizeClass) . ' rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-white font-bold ' . e($textClass) . ' flex items-center justify-center border-2 border-white/60 shadow-sm shrink-0">' . e(inisialNama($nama)) . '</div>';
+}
+
+/**
+ * Memastikan struktur database untuk metode absensi QR_CODE tersedia (idempotent)
+ */
+function ensureQrSchema(PDO $pdo): void
+{
+    static $checked = false;
+    if ($checked) {
+        return;
+    }
+    $checked = true;
+
+    try {
+        $colMetode = $pdo->query("SHOW COLUMNS FROM absensi LIKE 'metode'")->fetch();
+        if ($colMetode && stripos((string)$colMetode['Type'], 'QR_CODE') === false) {
+            $pdo->exec(
+                "ALTER TABLE absensi
+                 MODIFY COLUMN metode ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE') NOT NULL DEFAULT 'FINGERPRINT',
+                 MODIFY COLUMN metode_pulang ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE') DEFAULT NULL"
+            );
+        }
+
+        $colGps = $pdo->query("SHOW COLUMNS FROM jadwal_kerja LIKE 'qr_wajib_gps'")->fetch();
+        if (!$colGps) {
+            $pdo->exec('ALTER TABLE jadwal_kerja ADD COLUMN qr_wajib_gps TINYINT(1) NOT NULL DEFAULT 1 AFTER radius_meter');
+        }
+
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS qr_tokens (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                token VARCHAR(64) NOT NULL UNIQUE,
+                tanggal DATE NOT NULL,
+                created_by INT DEFAULT NULL,
+                expires_at DATETIME NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_qr_expires (expires_at),
+                KEY idx_qr_tanggal (tanggal),
+                CONSTRAINT fk_qr_creator FOREIGN KEY (created_by) REFERENCES pegawai(id) ON DELETE SET NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+    } catch (Throwable $e) {
+        // Abaikan jika user DB tidak memiliki hak ALTER/CREATE
+    }
+}
+
+/**
+ * Daftar metode absensi sah beserta label & gaya tampilan seragam
+ */
+function infoMetodeAbsensi(string $metode): array
+{
+    $map = [
+        'FINGERPRINT' => [
+            'label'      => 'FINGERPRINT',
+            'badgeClass' => 'bg-emerald-100 text-emerald-800 border-emerald-300',
+            'rowClass'   => 'hover:bg-slate-50',
+            'printClass' => 'bg-emerald-100 text-emerald-900',
+            'excelClass' => 'fp',
+        ],
+        'MANUAL' => [
+            'label'      => 'MANUAL',
+            'badgeClass' => 'bg-amber-100 text-amber-800 border-amber-300',
+            'rowClass'   => 'bg-amber-50/40 hover:bg-amber-50',
+            'printClass' => 'bg-amber-100 text-amber-900',
+            'excelClass' => 'mn',
+        ],
+        'QR_CODE' => [
+            'label'      => 'QR_CODE',
+            'badgeClass' => 'bg-sky-100 text-sky-800 border-sky-300',
+            'rowClass'   => 'bg-sky-50/40 hover:bg-sky-50',
+            'printClass' => 'bg-sky-100 text-sky-900',
+            'excelClass' => 'qr',
+        ],
+    ];
+    return $map[$metode] ?? $map['FINGERPRINT'];
 }

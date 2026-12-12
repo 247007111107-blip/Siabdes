@@ -144,10 +144,20 @@ require_once __DIR__ . '/layout_header.php';
         </div>
 
         <div class="flex flex-wrap gap-2 shrink-0">
+            <a href="<?= e(url('pages/qr_absen.php')) ?>"
+               class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-extrabold shadow transition">
+                Absen QR Code
+            </a>
             <a href="<?= e(url('pages/absen_manual.php')) ?>"
                class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-extrabold shadow transition">
                 Absen Manual Darurat
             </a>
+            <?php if ($isAdminOrKades): ?>
+                <a href="<?= e(url('pages/qr_display.php')) ?>"
+                   class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white border border-white/25 text-xs font-semibold transition">
+                    Display QR Kantor
+                </a>
+            <?php endif; ?>
             <?php if ($currentUser['role'] === 'admin'): ?>
                 <a href="<?= e(url('pages/fingerprint_import.php')) ?>"
                    class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white border border-white/25 text-xs font-semibold transition">
@@ -177,7 +187,6 @@ require_once __DIR__ . '/layout_header.php';
             <div class="text-3xl font-extrabold text-slate-800 mt-3"><?= str_pad((string)$totalPegawai, 2, '0', STR_PAD_LEFT) ?></div>
             <div class="text-xs text-slate-400 mt-1">Perangkat desa aktif</div>
         </div>
-
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
             <div class="flex items-center gap-2.5 text-xs font-semibold text-slate-500">
                 <span class="h-7 w-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
@@ -336,10 +345,9 @@ require_once __DIR__ . '/layout_header.php';
                                 <?= !empty($row['jam_pulang']) ? e(substr((string)$row['jam_pulang'], 0, 5)) : '&mdash;' ?>
                             </td>
                             <td class="px-4 py-3.5 text-xs">
-                                <?php if ($row['metode'] === 'MANUAL'): ?>
-                                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">MANUAL</span>
-                                <?php elseif ($row['metode'] === 'FINGERPRINT'): ?>
-                                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">FINGERPRINT</span>
+                                <?php if (!empty($row['metode'])): ?>
+                                    <?php $mInfo = infoMetodeAbsensi($row['metode']); ?>
+                                    <span class="px-2 py-0.5 rounded-full border font-bold text-[10px] <?= $mInfo['badgeClass'] ?>"><?= e($mInfo['label']) ?></span>
                                 <?php else: ?>
                                     <span class="text-slate-400">&mdash;</span>
                                 <?php endif; ?>
@@ -400,10 +408,11 @@ require_once __DIR__ . '/layout_header.php';
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm md:col-span-2">
             <div class="text-xs font-semibold text-slate-500">Status Absensi Anda Hari Ini</div>
             <?php if ($myToday): ?>
+                <?php $myMetodeInfo = infoMetodeAbsensi($myToday['metode']); ?>
                 <div class="mt-2 flex items-center gap-3">
                     <span class="text-xl font-extrabold text-emerald-700">HADIR</span>
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold <?= $myToday['metode'] === 'MANUAL' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800' ?>">
-                        <?= e($myToday['metode']) ?>
+                    <span class="px-2.5 py-0.5 rounded-full border text-xs font-bold <?= $myMetodeInfo['badgeClass'] ?>">
+                        <?= e($myMetodeInfo['label']) ?>
                     </span>
                 </div>
                 <div class="text-xs text-slate-600 mt-2">

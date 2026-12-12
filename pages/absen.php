@@ -28,7 +28,7 @@ if ($pegawaiId > 0) {
     $sql .= ' AND a.pegawai_id = :pid';
     $params[':pid'] = $pegawaiId;
 }
-if (in_array($metode, ['FINGERPRINT', 'MANUAL'], true)) {
+if (in_array($metode, ['FINGERPRINT', 'MANUAL', 'QR_CODE'], true)) {
     $sql .= ' AND a.metode = :metode';
     $params[':metode'] = $metode;
 }
@@ -55,13 +55,20 @@ require_once __DIR__ . '/layout_header.php';
             <p class="text-xs text-slate-500 mt-0.5">
                 Kode warna metode:
                 <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">FINGERPRINT</span>
+                <span class="inline-block px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-semibold ml-1">QR_CODE</span>
                 <span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold ml-1">MANUAL (Disetujui)</span>
             </p>
         </div>
-        <a href="<?= e(url('pages/absen_manual.php')) ?>"
-           class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
-            + Ajukan Absen Manual Darurat
-        </a>
+        <div class="flex flex-wrap gap-2">
+            <a href="<?= e(url('pages/qr_absen.php')) ?>"
+               class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition">
+                + Absen QR Code
+            </a>
+            <a href="<?= e(url('pages/absen_manual.php')) ?>"
+               class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
+                + Ajukan Absen Manual Darurat
+            </a>
+        </div>
     </div>
 
     <!-- Filter -->
@@ -92,6 +99,7 @@ require_once __DIR__ . '/layout_header.php';
             <select name="metode" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">
                 <option value="">Semua Metode</option>
                 <option value="FINGERPRINT" <?= $metode === 'FINGERPRINT' ? 'selected' : '' ?>>FINGERPRINT</option>
+                <option value="QR_CODE" <?= $metode === 'QR_CODE' ? 'selected' : '' ?>>QR_CODE</option>
                 <option value="MANUAL" <?= $metode === 'MANUAL' ? 'selected' : '' ?>>MANUAL</option>
             </select>
         </div>
@@ -122,11 +130,8 @@ require_once __DIR__ . '/layout_header.php';
                     </tr>
                 <?php else: ?>
                     <?php foreach ($absensiList as $row): ?>
-                        <?php
-                        $isManual = $row['metode'] === 'MANUAL';
-                        $rowBg    = $isManual ? 'bg-amber-50/40 hover:bg-amber-50' : 'hover:bg-slate-50';
-                        ?>
-                        <tr class="<?= $rowBg ?>">
+                        <?php $mInfo = infoMetodeAbsensi($row['metode']); ?>
+                        <tr class="<?= $mInfo['rowClass'] ?>">
                             <td class="px-4 py-3 whitespace-nowrap text-xs font-medium text-slate-700">
                                 <?= e(formatTanggalIndo($row['tanggal'])) ?>
                             </td>
@@ -141,15 +146,9 @@ require_once __DIR__ . '/layout_header.php';
                                 <?= $row['jam_pulang'] ? e(substr($row['jam_pulang'], 0, 5)) . ' WIB' : '-' ?>
                             </td>
                             <td class="px-4 py-3 text-center">
-                                <?php if ($isManual): ?>
-                                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                                        MANUAL
-                                    </span>
-                                <?php else: ?>
-                                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                        FINGERPRINT
-                                    </span>
-                                <?php endif; ?>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold border <?= $mInfo['badgeClass'] ?>">
+                                    <?= e($mInfo['label']) ?>
+                                </span>
                             </td>
                             <td class="px-4 py-3 text-center">
                                 <?php if ($row['status_kehadiran'] === 'TERLAMBAT'): ?>
