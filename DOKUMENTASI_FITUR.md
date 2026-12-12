@@ -119,7 +119,24 @@ ALTER TABLE pegawai ADD COLUMN foto_profil VARCHAR(255) DEFAULT NULL AFTER catat
 
 ---
 
-## 5. Rancangan Rekomendasi Fitur Lanjutan: Absensi Dinas Luar / Perjalanan Dinas (DL)
+## 5. Grafik Kehadiran Interaktif & Daftar Absensi Hari Ini
+
+**File komponen:** `components/grafik_kehadiran.php` (di-include di `pages/dashboard.php`)
+
+### Kemampuan Utama
+- **Grafik Area "Tren Kehadiran" (kiri, 8 kolom):**
+  - Menampilkan persentase kehadiran pegawai harian (`0%`–`100%`) dengan garis hijau zamrud, gradasi area halus, titik putih berbingkai hijau, dan titik hijau solid untuk hari ini.
+  - Dilengkapi pemilih rentang **7 Hari Terakhir**, **14 Hari Terakhir**, dan **30 Hari Terakhir** tanpa reload halaman.
+  - Tooltip interaktif saat kursor diarahkan ke titik tanggal (menampilkan persentase, jumlah hadir, tepat waktu, dan terlambat).
+- **Grafik Donut "Status Hari Ini" (kanan, 4 kolom):**
+  - Menampilkan total pegawai aktif di tengah cincin donut beserta legenda berangka untuk **Tepat waktu**, **Terlambat**, **Pending Manual**, dan **Belum hadir**.
+  - Otomatis menyesuaikan tampilan pribadi untuk akun role **Pegawai** (*Tren Kehadiran Saya* & *Status Bulan Ini*).
+- **100% Siap Offline (SVG + Vanilla JS):** Tidak bergantung pada CDN grafik eksternal sehingga tetap tampil cepat dan tajam meskipun server XAMPP sedang offline.
+- **Daftar Absensi Hari Ini (`pages/dashboard.php`):** Menampilkan seluruh pegawai aktif beserta avatar foto profil, jabatan, jam masuk/pulang, metode, badge status, pencarian live, filter status, dan tombol **Ekspor Excel**.
+
+---
+
+## 6. Rancangan Rekomendasi Fitur Lanjutan: Absensi Dinas Luar / Perjalanan Dinas (DL)
 
 Untuk operasional nyata **Kantor Desa Neglasari**, fitur **Dinas Luar / Tugas Luar Kota** sangat disarankan sebagai pengembangan tahap berikutnya karena perangkat desa sering bertugas ke Kecamatan Jatiwaras, DPMD/Pemkab Tasikmalaya, Bimtek, atau lapangan.
 
@@ -138,7 +155,7 @@ Untuk operasional nyata **Kantor Desa Neglasari**, fitur **Dinas Luar / Tugas Lu
 
 ---
 
-## 6. Checklist Pengujian Cepat di Localhost (XAMPP)
+## 7. Checklist Pengujian Cepat di Localhost (XAMPP)
 
 1. Jalankan **Apache** dan **MySQL** di XAMPP Control Panel.
 2. Buka `http://localhost/siabdes/pages/login.php`:

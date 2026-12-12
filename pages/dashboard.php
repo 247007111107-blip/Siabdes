@@ -15,20 +15,46 @@ $sunda       = sapaanSunda();
 $bgKantorUrl = url('assets/img/kantor_desa_neglasari.jpg');
 
 if ($isAdminOrKades) {
+    ensureFotoProfilColumn($pdo);
+
     $totalPegawai = (int)$pdo->query('SELECT COUNT(*) FROM pegawai WHERE status_aktif = 1')->fetchColumn();
 
-    $stmtHadir = $pdo->prepare('SELECT COUNT(*) FROM absensi WHERE tanggal = :tgl');
-    $stmtHadir->execute([':tgl' => $hariIni]);
-    $hadirHariIni = (int)$stmtHadir->fetchColumn();
+    $stmtTepat = $pdo->prepare(
+        "SELECT COUNT(DISTINCT a.pegawai_id)
+         FROM absensi a
+         JOIN pegawai p ON p.id = a.pegawai_id AND p.status_aktif = 1
+         WHERE a.tanggal = :tgl AND a.status_kehadiran = 'TEPAT_WAKTU'"
+    );
+    $stmtTepat->execute([':tgl' => $hariIni]);
+    $tepatWaktuHariIni = (int)$stmtTepat->fetchColumn();
 
-    $stmtTelat = $pdo->prepare("SELECT COUNT(*) FROM absensi WHERE tanggal = :tgl AND status_kehadiran = 'TERLAMBAT'");
+    $stmtTelat = $pdo->prepare(
+        "SELECT COUNT(DISTINCT a.pegawai_id)
+         FROM absensi a
+         JOIN pegawai p ON p.id = a.pegawai_id AND p.status_aktif = 1
+         WHERE a.tanggal = :tgl AND a.status_kehadiran = 'TERLAMBAT'"
+    );
     $stmtTelat->execute([':tgl' => $hariIni]);
     $telatHariIni = (int)$stmtTelat->fetchColumn();
 
     $pendingManual = (int)$pdo->query("SELECT COUNT(*) FROM absensi_manual WHERE status_approval = 'MENUNGGU'")->fetchColumn();
 
+    $stmtPendingToday = $pdo->prepare(
+        "SELECT COUNT(DISTINCT am.pegawai_id)
+         FROM absensi_manual am
+         JOIN pegawai p ON p.id = am.pegawai_id AND p.status_aktif = 1
+         LEFT JOIN absensi a ON a.pegawai_id = am.pegawai_id AND a.tanggal = :tgl1
+         WHERE am.tanggal = :tgl2 AND am.status_approval = 'MENUNGGU' AND a.id IS NULL"
+    );
+    $stmtPendingToday->execute([':tgl1' => $hariIni, ':tgl2' => $hariIni]);
+    $pendingTodayCount = (int)$stmtPendingToday->fetchColumn();
+
+    $belumHadirHariIni = max(0, $totalPegawai - $tepatWaktuHariIni - $telatHariIni - $pendingTodayCount);
+    $persenTepat       = $totalPegawai > 0 ? (int)round(($tepatWaktuHariIni / $totalPegawai) * 100) : 0;
+    $persenTelat       = $totalPegawai > 0 ? (int)round(($telatHariIni / $totalPegawai) * 100) : 0;
+
     $stmtListPending = $pdo->query(
-        "SELECT am.id, am.tanggal, am.waktu_pengajuan, am.jenis, am.alasan, p.nama, p.jabatan
+        "SELECT am.id, am.tanggal, am.waktu_pengajuan, am.jenis, am.alasan, p.nama, p.jabatan, p.foto_profil
          FROM absensi_manual am
          JOIN pegawai p ON p.id = am.pegawai_id
          WHERE am.status_approval = 'MENUNGGU'
@@ -37,15 +63,27 @@ if ($isAdminOrKades) {
     );
     $listPending = $stmtListPending->fetchAll();
 
-    $stmtAbsenToday = $pdo->prepare(
-        'SELECT a.*, p.nama, p.jabatan
-         FROM absensi a
-         JOIN pegawai p ON p.id = a.pegawai_id
-         WHERE a.tanggal = :tgl
-         ORDER BY a.jam_masuk ASC'
+    // Daftar seluruh pegawai aktif beserta status kehadirannya hari ini (Tepat waktu, Terlambat, Pending Manual, Belum hadir)
+    $stmtDaftarToday = $pdo->prepare(
+        "SELECT p.id, p.nama, p.jabatan, p.sub_jabatan, p.foto_profil,
+                a.jam_masuk, a.jam_pulang, a.metode, a.status_kehadiran, a.menit_terlambat,
+                (SELECT COUNT(*) FROM absensi_manual am
+                 WHERE am.pegawai_id = p.id AND am.tanggal = :tgl1 AND am.status_approval = 'MENUNGGU') AS has_pending
+         FROM pegawai p
+         LEFT JOIN absensi a ON a.pegawai_id = p.id AND a.tanggal = :tgl2
+         WHERE p.status_aktif = 1
+         ORDER BY
+            CASE
+                WHEN a.status_kehadiran = 'TEPAT_WAKTU' THEN 1
+                WHEN a.status_kehadiran = 'TERLAMBAT' THEN 2
+                WHEN (SELECT COUNT(*) FROM absensi_manual am2 WHERE am2.pegawai_id = p.id AND am2.tanggal = :tgl3 AND am2.status_approval = 'MENUNGGU') > 0 THEN 3
+                ELSE 4
+            END,
+            a.jam_masuk ASC,
+            p.nama ASC"
     );
-    $stmtAbsenToday->execute([':tgl' => $hariIni]);
-    $absenTodayList = $stmtAbsenToday->fetchAll();
+    $stmtDaftarToday->execute([':tgl1' => $hariIni, ':tgl2' => $hariIni, ':tgl3' => $hariIni]);
+    $daftarAbsensiHariIni = $stmtDaftarToday->fetchAll();
 } else {
     $stmtMyToday = $pdo->prepare('SELECT * FROM absensi WHERE pegawai_id = :pid AND tanggal = :tgl LIMIT 1');
     $stmtMyToday->execute([':pid' => $currentUser['id'], ':tgl' => $hariIni]);
@@ -125,90 +163,236 @@ require_once __DIR__ . '/layout_header.php';
 <?php include __DIR__ . '/../components/jadwal_sholat_widget.php'; ?>
 
 <?php if ($isAdminOrKades): ?>
-    <!-- Kartu Statistik Admin / Kepala Desa -->
+    <!-- Kartu Statistik KPI Admin / Kepala Desa -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <div class="text-xs font-semibold text-slate-500">Pegawai Aktif</div>
-            <div class="text-3xl font-extrabold text-slate-800 mt-2"><?= $totalPegawai ?></div>
-            <div class="text-xs text-slate-400 mt-1">Perangkat Desa Neglasari</div>
+            <div class="flex items-center gap-2.5 text-xs font-semibold text-slate-500">
+                <span class="h-7 w-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.87M9 20H4v-2a4 4 0 015-3.87m6-4a4 4 0 11-8 0 4 4 0 018 0zm6 2a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </span>
+                <span>Total Pegawai</span>
+            </div>
+            <div class="text-3xl font-extrabold text-slate-800 mt-3"><?= str_pad((string)$totalPegawai, 2, '0', STR_PAD_LEFT) ?></div>
+            <div class="text-xs text-slate-400 mt-1">Perangkat desa aktif</div>
         </div>
-        <div class="bg-white rounded-2xl p-5 border border-emerald-200 shadow-sm">
-            <div class="text-xs font-semibold text-emerald-700">Hadir Hari Ini</div>
-            <div class="text-3xl font-extrabold text-emerald-700 mt-2"><?= $hadirHariIni ?></div>
-            <div class="text-xs text-slate-400 mt-1">Fingerprint &amp; Manual Sah</div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center gap-2.5 text-xs font-semibold text-slate-500">
+                <span class="h-7 w-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </span>
+                <span>Tepat Waktu</span>
+            </div>
+            <div class="text-3xl font-extrabold text-slate-800 mt-3"><?= str_pad((string)$tepatWaktuHariIni, 2, '0', STR_PAD_LEFT) ?></div>
+            <div class="text-xs text-emerald-700 font-medium mt-1"><?= $persenTepat ?>% dari total pegawai</div>
         </div>
-        <div class="bg-white rounded-2xl p-5 border border-rose-200 shadow-sm">
-            <div class="text-xs font-semibold text-rose-700">Terlambat Hari Ini</div>
-            <div class="text-3xl font-extrabold text-rose-600 mt-2"><?= $telatHariIni ?></div>
-            <div class="text-xs text-slate-400 mt-1">Melewati batas toleransi</div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center gap-2.5 text-xs font-semibold text-slate-500">
+                <span class="h-7 w-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </span>
+                <span>Terlambat</span>
+            </div>
+            <div class="text-3xl font-extrabold text-slate-800 mt-3"><?= str_pad((string)$telatHariIni, 2, '0', STR_PAD_LEFT) ?></div>
+            <div class="text-xs text-amber-700 font-medium mt-1"><?= $persenTelat ?>% dari total pegawai</div>
         </div>
+
         <a href="<?= e(url('pages/absen_manual_approve.php?status=MENUNGGU')) ?>"
-           class="bg-amber-50 hover:bg-amber-100 rounded-2xl p-5 border border-amber-300 shadow-sm transition block">
-            <div class="text-xs font-semibold text-amber-800">Pengajuan Manual Pending</div>
-            <div class="text-3xl font-extrabold text-amber-700 mt-2"><?= $pendingManual ?></div>
-            <div class="text-xs text-amber-700 font-semibold mt-1">Klik untuk verifikasi &rarr;</div>
+           class="bg-white hover:bg-rose-50/40 rounded-2xl p-5 border border-slate-200 hover:border-rose-200 shadow-sm transition block">
+            <div class="flex items-center gap-2.5 text-xs font-semibold text-slate-500">
+                <span class="h-7 w-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18.5h16.7a1 1 0 00.86-1.64l-7.5-13a1 1 0 00-1.72 0z" />
+                    </svg>
+                </span>
+                <span>Pending / Belum Hadir</span>
+            </div>
+            <div class="text-3xl font-extrabold text-slate-800 mt-3"><?= str_pad((string)($pendingTodayCount + $belumHadirHariIni), 2, '0', STR_PAD_LEFT) ?></div>
+            <div class="text-xs text-slate-500 mt-1">
+                <strong class="text-blue-600"><?= $pendingManual ?> pending ACC</strong> &bull; <?= $belumHadirHariIni ?> belum hadir
+            </div>
         </a>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Pengajuan Manual Pending -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
-                <h4 class="text-sm font-bold text-slate-800">Menunggu Verifikasi Manual</h4>
-                <a href="<?= e(url('pages/absen_manual_approve.php')) ?>" class="text-xs font-semibold text-emerald-700 hover:underline">Lihat Semua</a>
+    <!-- Grafik Tren Kehadiran & Status Hari Ini (Komponen Terpisah) -->
+    <?php include __DIR__ . '/../components/grafik_kehadiran.php'; ?>
+
+    <?php if (!empty($listPending)): ?>
+        <!-- Panel Ringkas: Pengajuan Absen Manual Menunggu Verifikasi -->
+        <div class="mb-6 bg-amber-50/70 rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-amber-200/80 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="h-2.5 w-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                    <h4 class="text-sm font-bold text-amber-950">Menunggu Verifikasi Manual (<?= count($listPending) ?>)</h4>
+                </div>
+                <a href="<?= e(url('pages/absen_manual_approve.php?status=MENUNGGU')) ?>" class="text-xs font-bold text-amber-800 hover:underline">Lihat Semua &rarr;</a>
             </div>
-            <div class="divide-y divide-slate-200">
-                <?php if (empty($listPending)): ?>
-                    <div class="p-6 text-center text-xs text-slate-500">Semua pengajuan absen manual sudah diverifikasi.</div>
-                <?php else: ?>
-                    <?php foreach ($listPending as $lp): ?>
-                        <div class="p-4 flex items-center justify-between gap-3 text-xs">
-                            <div>
-                                <div class="font-bold text-slate-800"><?= e($lp['nama']) ?> <span class="font-normal text-slate-500">(<?= e($lp['jabatan']) ?>)</span></div>
-                                <div class="text-amber-800 font-medium mt-0.5"><?= e($lp['alasan']) ?> &bull; <?= e($lp['jenis']) ?> (<?= e(substr($lp['waktu_pengajuan'], 0, 5)) ?>)</div>
+            <div class="divide-y divide-amber-200/60">
+                <?php foreach ($listPending as $lp): ?>
+                    <div class="px-5 py-3 flex items-center justify-between gap-3 text-xs bg-white/70">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <?= renderAvatarProfil($lp['foto_profil'] ?? null, $lp['nama'], 'h-9 w-9', 'text-[11px]') ?>
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 truncate"><?= e($lp['nama']) ?> <span class="font-normal text-slate-500">(<?= e($lp['jabatan']) ?>)</span></div>
+                                <div class="text-amber-800 font-medium mt-0.5 truncate"><?= e($lp['alasan']) ?> &bull; <?= e($lp['jenis']) ?> (<?= e(substr($lp['waktu_pengajuan'], 0, 5)) ?> WIB)</div>
                             </div>
-                            <a href="<?= e(url('pages/absen_manual_approve.php?status=MENUNGGU')) ?>"
-                               class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold shrink-0">
-                                Verifikasi
-                            </a>
                         </div>
-                    <?php endforeach; ?>
-                <?php endif; ?>
+                        <a href="<?= e(url('pages/absen_manual_approve.php?status=MENUNGGU')) ?>"
+                           class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold shrink-0 transition">
+                            Verifikasi
+                        </a>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <!-- Daftar Absensi Hari Ini (Lengkap dengan Pencarian, Filter Status, & Ekspor) -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+                <h4 class="text-base font-bold text-slate-800">Daftar Absensi Hari Ini</h4>
+                <p class="text-xs text-slate-500 mt-0.5"><?= e(formatTanggalIndo($hariIni)) ?></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="relative">
+                    <input type="text" id="dash-search-pegawai" placeholder="Cari pegawai..."
+                           class="pl-3.5 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500 w-44 sm:w-52">
+                </div>
+                <select id="dash-filter-status"
+                        class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="">Semua status</option>
+                    <option value="TEPAT_WAKTU">Tepat waktu</option>
+                    <option value="TERLAMBAT">Terlambat</option>
+                    <option value="PENDING">Pending Manual</option>
+                    <option value="BELUM">Belum hadir</option>
+                </select>
+                <a href="<?= e(url('laporan/laporan_export.php?format=excel&dari=' . urlencode($hariIni) . '&sampai=' . urlencode($hariIni))) ?>"
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+                    Ekspor
+                </a>
             </div>
         </div>
 
-        <!-- Kehadiran Hari Ini -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
-                <h4 class="text-sm font-bold text-slate-800">Kehadiran Hari Ini (<?= e(formatTanggalIndo($hariIni)) ?>)</h4>
-                <a href="<?= e(url('pages/absen.php')) ?>" class="text-xs font-semibold text-emerald-700 hover:underline">Riwayat Lengkap</a>
-            </div>
-            <div class="divide-y divide-slate-200 max-h-80 overflow-y-auto">
-                <?php if (empty($absenTodayList)): ?>
-                    <div class="p-6 text-center text-xs text-slate-500">Belum ada data kehadiran tercatat hari ini.</div>
-                <?php else: ?>
-                    <?php foreach ($absenTodayList as $at): ?>
-                        <div class="p-3.5 flex items-center justify-between text-xs">
-                            <div>
-                                <div class="font-semibold text-slate-800"><?= e($at['nama']) ?></div>
-                                <div class="text-slate-500"><?= e($at['jabatan']) ?> &bull; Masuk: <strong><?= e(substr((string)$at['jam_masuk'], 0, 5)) ?></strong></div>
-                            </div>
-                            <div class="flex items-center gap-1.5">
-                                <?php if ($at['metode'] === 'MANUAL'): ?>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50/80 text-slate-500 text-xs border-b border-slate-200">
+                    <tr>
+                        <th class="px-5 py-3 font-semibold">Nama pegawai</th>
+                        <th class="px-4 py-3 font-semibold">Jabatan</th>
+                        <th class="px-4 py-3 font-semibold">Jam masuk</th>
+                        <th class="px-4 py-3 font-semibold">Jam pulang</th>
+                        <th class="px-4 py-3 font-semibold">Metode</th>
+                        <th class="px-5 py-3 font-semibold text-right">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="dash-today-tbody" class="divide-y divide-slate-100">
+                    <?php foreach ($daftarAbsensiHariIni as $row): ?>
+                        <?php
+                        if ($row['status_kehadiran'] === 'TEPAT_WAKTU') {
+                            $stKey   = 'TEPAT_WAKTU';
+                            $stLabel = 'Tepat waktu';
+                            $stBadge = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                            $stDot   = 'bg-emerald-600';
+                        } elseif ($row['status_kehadiran'] === 'TERLAMBAT') {
+                            $stKey   = 'TERLAMBAT';
+                            $stLabel = 'Terlambat (+' . (int)$row['menit_terlambat'] . 'm)';
+                            $stBadge = 'bg-amber-50 text-amber-800 border-amber-200';
+                            $stDot   = 'bg-amber-500';
+                        } elseif ((int)$row['has_pending'] > 0) {
+                            $stKey   = 'PENDING';
+                            $stLabel = 'Pending Manual';
+                            $stBadge = 'bg-blue-50 text-blue-700 border-blue-200';
+                            $stDot   = 'bg-blue-500';
+                        } else {
+                            $stKey   = 'BELUM';
+                            $stLabel = 'Belum hadir';
+                            $stBadge = 'bg-rose-50 text-rose-700 border-rose-200';
+                            $stDot   = 'bg-rose-500';
+                        }
+                        $jabTampil = !empty($row['sub_jabatan']) ? $row['sub_jabatan'] : $row['jabatan'];
+                        ?>
+                        <tr class="hover:bg-slate-50/80 transition dash-today-row"
+                            data-search="<?= e(strtolower($row['nama'] . ' ' . $jabTampil)) ?>"
+                            data-status="<?= e($stKey) ?>">
+                            <td class="px-5 py-3.5">
+                                <div class="flex items-center gap-3">
+                                    <?= renderAvatarProfil($row['foto_profil'] ?? null, $row['nama'], 'h-9 w-9', 'text-xs') ?>
+                                    <span class="font-semibold text-slate-800 text-xs sm:text-sm"><?= e($row['nama']) ?></span>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3.5 text-xs text-slate-500"><?= e($jabTampil) ?></td>
+                            <td class="px-4 py-3.5 font-mono text-xs font-semibold text-slate-700">
+                                <?= !empty($row['jam_masuk']) ? e(substr((string)$row['jam_masuk'], 0, 5)) : '&mdash;' ?>
+                            </td>
+                            <td class="px-4 py-3.5 font-mono text-xs font-semibold text-slate-700">
+                                <?= !empty($row['jam_pulang']) ? e(substr((string)$row['jam_pulang'], 0, 5)) : '&mdash;' ?>
+                            </td>
+                            <td class="px-4 py-3.5 text-xs">
+                                <?php if ($row['metode'] === 'MANUAL'): ?>
                                     <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">MANUAL</span>
-                                <?php else: ?>
+                                <?php elseif ($row['metode'] === 'FINGERPRINT'): ?>
                                     <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">FINGERPRINT</span>
+                                <?php else: ?>
+                                    <span class="text-slate-400">&mdash;</span>
                                 <?php endif; ?>
-                                <?php if ($at['status_kehadiran'] === 'TERLAMBAT'): ?>
-                                    <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[10px]">Telat</span>
-                                <?php endif; ?>
-                            </div>
-                        </div>
+                            </td>
+                            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border <?= $stBadge ?>">
+                                    <span class="h-1.5 w-1.5 rounded-full <?= $stDot ?>"></span>
+                                    <?= e($stLabel) ?>
+                                </span>
+                            </td>
+                        </tr>
                     <?php endforeach; ?>
-                <?php endif; ?>
-            </div>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="px-5 py-3.5 bg-slate-50/70 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span id="dash-today-counter">Menampilkan <?= count($daftarAbsensiHariIni) ?> dari <?= $totalPegawai ?> pegawai</span>
+            <a href="<?= e(url('pages/absen.php')) ?>" class="font-semibold text-emerald-700 hover:underline">Lihat semua absensi &rarr;</a>
         </div>
     </div>
+
+    <script>
+    (function () {
+        var inp = document.getElementById('dash-search-pegawai');
+        var sel = document.getElementById('dash-filter-status');
+        var rows = document.querySelectorAll('.dash-today-row');
+        var counter = document.getElementById('dash-today-counter');
+        if (!rows.length) return;
+
+        function applyFilter() {
+            var q = (inp ? inp.value : '').trim().toLowerCase();
+            var st = sel ? sel.value : '';
+            var shown = 0;
+            rows.forEach(function (tr) {
+                var okQ = !q || (tr.getAttribute('data-search') || '').indexOf(q) !== -1;
+                var okS = !st || tr.getAttribute('data-status') === st;
+                if (okQ && okS) {
+                    tr.classList.remove('hidden');
+                    shown++;
+                } else {
+                    tr.classList.add('hidden');
+                }
+            });
+            if (counter) {
+                counter.textContent = 'Menampilkan ' + shown + ' dari ' + rows.length + ' pegawai';
+            }
+        }
+
+        if (inp) inp.addEventListener('input', applyFilter);
+        if (sel) sel.addEventListener('change', applyFilter);
+    })();
+    </script>
 
 <?php else: ?>
     <!-- Dashboard Khusus Pegawai Desa -->
@@ -244,6 +428,9 @@ require_once __DIR__ . '/layout_header.php';
             <a href="<?= e(url('pages/absen_manual.php')) ?>" class="text-xs text-emerald-700 font-semibold hover:underline mt-1 inline-block">Lihat status &rarr;</a>
         </div>
     </div>
+
+    <!-- Grafik Tren & Ringkasan Kehadiran Pribadi Pegawai -->
+    <?php include __DIR__ . '/../components/grafik_kehadiran.php'; ?>
 <?php endif; ?>
 
 <?php require_once __DIR__ . '/layout_footer.php'; ?>
