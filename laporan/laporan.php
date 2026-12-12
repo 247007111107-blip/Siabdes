@@ -1,0 +1,194 @@
+<?php
+// File ini untuk halaman tampilan laporan absensi Kantor Desa Neglasari dengan filter tanggal, pegawai, metode, dan tombol Export Excel / PDF
+
+require_once __DIR__ . '/../config/koneksi.php';
+require_once __DIR__ . '/../config/function.php';
+
+$currentUser = requireRole(['admin', 'kepala_desa']);
+$pageTitle   = 'Laporan Absensi Desa';
+$activeMenu  = 'laporan';
+
+$tglDari   = trim($_GET['dari'] ?? date('Y-m-01'));
+$tglSampai = trim($_GET['sampai'] ?? date('Y-m-d'));
+$pegawaiId = (int)($_GET['pegawai_id'] ?? 0);
+$metode    = trim($_GET['metode'] ?? '');
+
+$sql = 'SELECT a.*, p.nik, p.nama, p.jabatan, p.sub_jabatan
+        FROM absensi a
+        JOIN pegawai p ON p.id = a.pegawai_id
+        WHERE a.tanggal BETWEEN :dari AND :sampai';
+$params = [':dari' => $tglDari, ':sampai' => $tglSampai];
+
+if ($pegawaiId > 0) {
+    $sql .= ' AND a.pegawai_id = :pid';
+    $params[':pid'] = $pegawaiId;
+}
+if (in_array($metode, ['FINGERPRINT', 'MANUAL'], true)) {
+    $sql .= ' AND a.metode = :metode';
+    $params[':metode'] = $metode;
+}
+$sql .= ' ORDER BY a.tanggal ASC, p.nama ASC';
+
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+$dataLaporan = $stmt->fetchAll();
+
+// Hitung ringkasan
+$totAll    = count($dataLaporan);
+$totFinger = 0;
+$totManual = 0;
+$totTelat  = 0;
+foreach ($dataLaporan as $d) {
+    if ($d['metode'] === 'MANUAL') {
+        $totManual++;
+    } else {
+        $totFinger++;
+    }
+    if ($d['status_kehadiran'] === 'TERLAMBAT') {
+        $totTelat++;
+    }
+}
+
+$pegawaiList = $pdo->query('SELECT id, nama, jabatan FROM pegawai ORDER BY nama ASC')->fetchAll();
+$exportQuery = http_build_query([
+    'dari'       => $tglDari,
+    'sampai'     => $tglSampai,
+    'pegawai_id' => $pegawaiId,
+    'metode'     => $metode,
+]);
+
+require_once __DIR__ . '/../pages/layout_header.php';
+?>
+
+<?php include __DIR__ . '/../components/jam.php'; ?>
+
+<div class="space-y-5">
+    <!-- Filter & Tombol Export -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+            <div>
+                <h3 class="text-base font-bold text-slate-800">Filter Laporan Kehadiran &mdash; <?= e(KOP_PEMERINTAH) ?></h3>
+                <p class="text-xs text-slate-500">Export ke Excel atau PDF dilengkapi Kop Resmi PEMERINTAH DESA NEGLASARI.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="<?= e(url('laporan/laporan_export.php?format=excel&' . $exportQuery)) ?>"
+                   class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition">
+                    Export Excel (.xls)
+                </a>
+                <a href="<?= e(url('laporan/laporan_export.php?format=pdf&' . $exportQuery)) ?>" target="_blank"
+                   class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+                    Cetak / Export PDF
+                </a>
+            </div>
+        </div>
+
+        <form method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Dari Tanggal</label>
+                <input type="date" name="dari" value="<?= e($tglDari) ?>" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Sampai Tanggal</label>
+                <input type="date" name="sampai" value="<?= e($tglSampai) ?>" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Pegawai</label>
+                <select name="pegawai_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    <option value="0">Semua Pegawai</option>
+                    <?php foreach ($pegawaiList as $p): ?>
+                        <option value="<?= (int)$p['id'] ?>" <?= $pegawaiId === (int)$p['id'] ? 'selected' : '' ?>>
+                            <?= e($p['nama']) ?> (<?= e($p['jabatan']) ?>)
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Metode Absensi</label>
+                <select name="metode" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    <option value="">Semua Metode</option>
+                    <option value="FINGERPRINT" <?= $metode === 'FINGERPRINT' ? 'selected' : '' ?>>FINGERPRINT</option>
+                    <option value="MANUAL" <?= $metode === 'MANUAL' ? 'selected' : '' ?>>MANUAL</option>
+                </select>
+            </div>
+            <div class="flex items-end gap-2">
+                <button type="submit" class="flex-1 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold">Terapkan</button>
+                <a href="<?= e(url('laporan/laporan.php')) ?>" class="px-3 py-2 rounded-xl border border-slate-300 text-slate-600 text-xs">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Ringkasan Angka -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200">
+            <div class="text-xs text-slate-500">Total Kehadiran</div>
+            <div class="text-2xl font-extrabold text-slate-800 mt-1"><?= $totAll ?></div>
+        </div>
+        <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-200">
+            <div class="text-xs text-emerald-700 font-semibold">Metode Fingerprint</div>
+            <div class="text-2xl font-extrabold text-emerald-800 mt-1"><?= $totFinger ?></div>
+        </div>
+        <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200">
+            <div class="text-xs text-amber-800 font-semibold">Metode Manual (ACC)</div>
+            <div class="text-2xl font-extrabold text-amber-800 mt-1"><?= $totManual ?></div>
+        </div>
+        <div class="bg-rose-50 rounded-2xl p-4 border border-rose-200">
+            <div class="text-xs text-rose-700 font-semibold">Terlambat</div>
+            <div class="text-2xl font-extrabold text-rose-700 mt-1"><?= $totTelat ?></div>
+        </div>
+    </div>
+
+    <!-- Tabel Laporan -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-100 text-slate-600 text-xs uppercase">
+                    <tr>
+                        <th class="px-4 py-3 text-center">No</th>
+                        <th class="px-4 py-3">Tanggal</th>
+                        <th class="px-4 py-3">NIK &amp; Nama Pegawai</th>
+                        <th class="px-4 py-3">Jabatan</th>
+                        <th class="px-4 py-3 text-center">Masuk</th>
+                        <th class="px-4 py-3 text-center">Pulang</th>
+                        <th class="px-4 py-3 text-center">Metode</th>
+                        <th class="px-4 py-3 text-center">Status</th>
+                        <th class="px-4 py-3">Keterangan</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    <?php if (empty($dataLaporan)): ?>
+                        <tr>
+                            <td colspan="9" class="px-4 py-8 text-center text-slate-500">Tidak ada data laporan pada periode yang dipilih.</td>
+                        </tr>
+                    <?php else: ?>
+                        <?php foreach ($dataLaporan as $idx => $row): ?>
+                            <tr class="<?= $row['metode'] === 'MANUAL' ? 'bg-amber-50/40' : '' ?>">
+                                <td class="px-4 py-3 text-center text-xs text-slate-500"><?= $idx + 1 ?></td>
+                                <td class="px-4 py-3 whitespace-nowrap text-xs"><?= e(formatTanggalIndo($row['tanggal'])) ?></td>
+                                <td class="px-4 py-3">
+                                    <div class="font-semibold text-slate-800 text-xs"><?= e($row['nama']) ?></div>
+                                    <div class="text-[11px] font-mono text-slate-500"><?= e($row['nik']) ?></div>
+                                </td>
+                                <td class="px-4 py-3 text-xs text-slate-700"><?= e($row['jabatan']) ?></td>
+                                <td class="px-4 py-3 text-center font-mono text-xs"><?= $row['jam_masuk'] ? e(substr($row['jam_masuk'], 0, 5)) : '-' ?></td>
+                                <td class="px-4 py-3 text-center font-mono text-xs"><?= $row['jam_pulang'] ? e(substr($row['jam_pulang'], 0, 5)) : '-' ?></td>
+                                <td class="px-4 py-3 text-center">
+                                    <?php if ($row['metode'] === 'MANUAL'): ?>
+                                        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">MANUAL</span>
+                                    <?php else: ?>
+                                        <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">FINGERPRINT</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="px-4 py-3 text-center text-xs">
+                                    <?= $row['status_kehadiran'] === 'TERLAMBAT' ? 'Terlambat (+' . (int)$row['menit_terlambat'] . ' mnt)' : 'Tepat Waktu' ?>
+                                </td>
+                                <td class="px-4 py-3 text-xs text-slate-600"><?= e($row['keterangan'] ?: '-') ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<?php require_once __DIR__ . '/../pages/layout_footer.php'; ?>

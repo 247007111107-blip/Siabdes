@@ -1,0 +1,42 @@
+# SIABDES - Sistem Absensi Desa Neglasari
+
+Aplikasi web **Absensi Hybrid** (Fingerprint sebagai metode utama + Absensi Manual via Web terverifikasi sebagai jalur darurat) untuk **Kantor Desa Neglasari**.
+
+Dibangun menggunakan **PHP Native (PDO Prepared Statement) + MySQL + Tailwind CSS** dengan struktur file modular (< 300 baris per file) agar ringan di-hosting dan mudah di-debug.
+
+## Panduan Instalasi Langkah demi Langkah (XAMPP)
+
+1. **Install & Jalankan XAMPP**
+   - Buka **XAMPP Control Panel**.
+   - Klik **Start** pada layanan **Apache** dan **MySQL**.
+2. **Lokasi Folder Proyek (Disk D)**
+   - Proyek tersimpan di direktori `D:\xampp\htdocs\siabdes`.
+3. **Import Database**
+   - Buka browser dan akses `http://localhost/phpmyadmin`.
+   - Klik tab **Import** -> pilih file `database.sql` di dalam folder `siabdes`.
+   - Klik **Go / Import** di bagian bawah. Database `siabdes_neglasari` beserta tabel dan data dummy otomatis dibuat.
+4. **Cek Koneksi Database (Opsional)**
+   - Buka `config/koneksi.php`. Secara default konfigurasi sudah sesuai standar XAMPP (`host: localhost`, `user: root`, `pass: ""`, `db: siabdes_neglasari`).
+5. **Jalankan Aplikasi**
+   - Buka browser dan akses: `http://localhost/siabdes`
+
+## Akun Demo (Data Dummy)
+
+Semua akun dummy menggunakan password: **`password`**
+
+| Role | Username | Nama | Keterangan |
+|---|---|---|---|
+| Admin / Operator Desa | `admin` | Ahmad Fauzi | Akses penuh (Pegawai, Jadwal, Import Fingerprint, Approve, Laporan) |
+| Kepala Desa | `kades` | H. Asep Suryana, S.IP | Akses Dashboard, Approve/Tolak Manual, Pegawai, Laporan |
+| Pegawai (Contoh Tangan Luka) | `kadus2` | Hendra Wijaya | Contoh pegawai dengan luka tangan yang menggunakan Absen Manual |
+| Pegawai Lain | `sekdes`, `kaur_keu`, `kaur_umum`, `kadus1`, `staff1` | Perangkat Desa Neglasari | Akun pegawai lainnya |
+
+## Catatan Pengujian GPS di Localhost
+
+- Pada `http://localhost`, browser modern mengizinkan Geolocation API (GPS).
+- Login sebagai `admin` -> buka menu **Jadwal & Radius Kantor** (`pages/jadwal.php`) -> klik **"Ambil Lokasi Saya Saat Ini"** -> **Simpan**. Dengan begitu, lokasi Anda saat pengujian otomatis berada di dalam radius Kantor Desa Neglasari.
+- Untuk mengetes **Import Fingerprint**, buka `pages/fingerprint_import.php` lalu unggah file contoh `assets/uploads/fingerprint/sample_zkteco.csv`.
+
+## Cara Mengganti Merk Mesin Fingerprint Nanti
+
+Buka file `config/fingerprint_config.php`, lalu ubah baris `'active_brand'` sesuai merk alat yang digunakan (`zkteco`, `fingerspot`, `solution`, atau `custom`). Kode utama tidak perlu diubah.

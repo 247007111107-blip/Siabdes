@@ -1,0 +1,54 @@
+{
+    "02da38e5e1f02bb8af4923afffa0af81": {
+        "tanggal": "2026-12-11",
+        "tanggal_indo": "Jumat, 11 Desember 2026",
+        "hijriah": "2 Rajab 1448 H",
+        "timings": {
+            "imsak": "03:48",
+            "subuh": "03:58",
+            "terbit": "05:24",
+            "dzuhur": "11:40",
+            "ashar": "15:07",
+            "maghrib": "17:57",
+            "isya": "19:13"
+        },
+        "sumber": "api",
+        "sumber_label": "API Aladhan (timingsByCity)",
+        "dari_cache": false,
+        "api_error": null,
+        "config": {
+            "kota": "Tasikmalaya",
+            "latitude": -7.3506,
+            "longitude": 108.2172,
+            "metode": 20
+        },
+        "metode_label": "Kementerian Agama RI (Kemenag)",
+        "fetched_at": "2026-12-11 19:58:34"
+    },
+    "2795afa209c38ab17d3abb1b8431fad6": {
+        "tanggal": "2026-12-12",
+        "tanggal_indo": "Sabtu, 12 Desember 2026",
+        "hijriah": "3 Rajab 1448 H",
+        "timings": {
+            "imsak": "03:49",
+            "subuh": "03:59",
+            "terbit": "05:24",
+            "dzuhur": "11:41",
+            "ashar": "15:08",
+            "maghrib": "17:57",
+            "isya": "19:13"
+        },
+        "sumber": "api",
+        "sumber_label": "API Aladhan (timingsByCity)",
+        "dari_cache": false,
+        "api_error": null,
+        "config": {
+            "kota": "Tasikmalaya",
+            "latitude": -7.3506,
+            "longitude": 108.2172,
+            "metode": 20
+        },
+        "metode_label": "Kementerian Agama RI (Kemenag)",
+        "fetched_at": "2026-12-12 09:49:09"
+    }
+}

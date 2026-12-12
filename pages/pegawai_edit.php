@@ -1,0 +1,149 @@
+<?php
+// File ini untuk halaman form edit data pegawai Kantor Desa Neglasari
+
+require_once __DIR__ . '/../config/koneksi.php';
+require_once __DIR__ . '/../config/function.php';
+
+$currentUser = requireRole(['admin']);
+$pageTitle   = 'Edit Pegawai Desa';
+$activeMenu  = 'pegawai';
+
+$id = (int)($_GET['id'] ?? 0);
+$stmt = $pdo->prepare('SELECT * FROM pegawai WHERE id = :id LIMIT 1');
+$stmt->execute([':id' => $id]);
+$pegawai = $stmt->fetch();
+
+if (!$pegawai) {
+    setFlash('error', 'Data pegawai tidak ditemukan.');
+    redirect('pages/pegawai.php');
+}
+
+require_once __DIR__ . '/layout_header.php';
+?>
+
+<div class="max-w-3xl bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+        <div>
+            <h3 class="text-base font-bold text-slate-800">Edit Data: <?= e($pegawai['nama']) ?></h3>
+            <p class="text-xs text-slate-500">Perbarui biodata, Fingerprint ID, jabatan, atau reset password pegawai.</p>
+        </div>
+        <a href="<?= e(url('pages/pegawai.php')) ?>" class="text-xs font-semibold text-slate-600 hover:text-slate-900">&larr; Kembali</a>
+    </div>
+
+    <form action="<?= e(url('proses/pegawai_update.php')) ?>" method="POST" enctype="multipart/form-data" class="p-6 space-y-5">
+        <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
+        <input type="hidden" name="id" value="<?= (int)$pegawai['id'] ?>">
+
+        <!-- Pas Foto Profil Formal -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center gap-4">
+            <?php $existingFotoUrl = urlFotoProfil($pegawai['foto_profil'] ?? null); ?>
+            <img id="preview-foto-edit"
+                 src="<?= $existingFotoUrl ? e($existingFotoUrl) : "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 150'%3E%3Crect width='120' height='150' fill='%231d4ed8'/%3E%3Ccircle cx='60' cy='54' r='24' fill='%23e2e8f0'/%3E%3Cpath d='M22 142c4-28 20-42 38-42s34 14 38 42' fill='%23e2e8f0'/%3E%3C/svg%3E" ?>"
+                 alt="Pas Foto <?= e($pegawai['nama']) ?>"
+                 class="h-24 w-20 rounded-xl object-cover object-top border-2 border-white shadow bg-blue-700 shrink-0">
+            <div class="flex-1 w-full">
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Ganti Pas Foto Profil Formal (Opsional)</label>
+                <p class="text-[11px] text-slate-500 mb-2">Pas foto formal latar biru atau merah (JPG/PNG/WEBP, maks. 3 MB). Kosongkan jika tidak ingin mengubah foto.</p>
+                <input type="file" name="foto_profil" accept="image/jpeg,image/png,image/webp"
+                       onchange="if(this.files&&this.files[0]){var r=new FileReader();r.onload=function(e){document.getElementById('preview-foto-edit').src=e.target.result;};r.readAsDataURL(this.files[0]);}"
+                       class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800 cursor-pointer">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">NIK *</label>
+                <input type="text" name="nik" required minlength="16" maxlength="20" value="<?= e($pegawai['nik']) ?>"
+                       class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Fingerprint ID (PIN di Mesin)</label>
+                <input type="text" name="fingerprint_id" maxlength="50" value="<?= e($pegawai['fingerprint_id']) ?>"
+                       class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Nama Lengkap *</label>
+                <input type="text" name="nama" required value="<?= e($pegawai['nama']) ?>"
+                       class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Jabatan Utama *</label>
+                <select name="jabatan" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    <?php foreach (['Kepala Desa', 'Sekdes', 'Kaur', 'Kadus', 'Staff'] as $j): ?>
+                        <option value="<?= e($j) ?>" <?= $pegawai['jabatan'] === $j ? 'selected' : '' ?>><?= e($j) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Rincian Jabatan</label>
+                <input type="text" name="sub_jabatan" value="<?= e($pegawai['sub_jabatan']) ?>"
+                       class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">No. HP / WhatsApp</label>
+                <input type="text" name="no_hp" value="<?= e($pegawai['no_hp']) ?>"
+                       class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Alamat</label>
+            <textarea name="alamat" rows="2"
+                      class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"><?= e($pegawai['alamat']) ?></textarea>
+        </div>
+
+        <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Catatan Kondisi Khusus</label>
+            <input type="text" name="catatan_kondisi" value="<?= e($pegawai['catatan_kondisi']) ?>"
+                   class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+        </div>
+
+        <hr class="border-slate-200">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Username *</label>
+                <input type="text" name="username" required value="<?= e($pegawai['username']) ?>"
+                       class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Password Baru (Kosongkan jika tidak diubah)</label>
+                <input type="password" name="password" minlength="6" placeholder="Isi hanya jika ingin reset password"
+                       class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Role Akses *</label>
+                <select name="role" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    <option value="pegawai" <?= $pegawai['role'] === 'pegawai' ? 'selected' : '' ?>>Pegawai Desa</option>
+                    <option value="kepala_desa" <?= $pegawai['role'] === 'kepala_desa' ? 'selected' : '' ?>>Kepala Desa (Bisa Approve)</option>
+                    <option value="admin" <?= $pegawai['role'] === 'admin' ? 'selected' : '' ?>>Admin / Operator Desa</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Status Akun *</label>
+                <select name="status_aktif" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    <option value="1" <?= (int)$pegawai['status_aktif'] === 1 ? 'selected' : '' ?>>Aktif</option>
+                    <option value="0" <?= (int)$pegawai['status_aktif'] === 0 ? 'selected' : '' ?>>Nonaktif</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+            <a href="<?= e(url('pages/pegawai.php')) ?>" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">Batal</a>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-sm transition">
+                Simpan Perubahan
+            </button>
+        </div>
+    </form>
+</div>
+
+<?php require_once __DIR__ . '/layout_footer.php'; ?>

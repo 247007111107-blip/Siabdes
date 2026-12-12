@@ -1,0 +1,176 @@
+<?php
+// File ini untuk form pengajuan Absen Manual Darurat via Web (wajib Selfie, Foto Bukti, dan validasi GPS Radius Kantor Desa)
+
+require_once __DIR__ . '/../config/koneksi.php';
+require_once __DIR__ . '/../config/function.php';
+
+$currentUser = requireLogin();
+$pageTitle   = 'Absen Manual Darurat';
+$activeMenu  = 'absen_manual';
+
+$jadwal  = getJadwalKerja($pdo);
+$hariIni = date('Y-m-d');
+
+// Ambil riwayat pengajuan manual pegawai ini (10 terbaru)
+$stmtRiwayat = $pdo->prepare(
+    'SELECT am.*, app.nama AS approver_nama
+     FROM absensi_manual am
+     LEFT JOIN pegawai app ON app.id = am.approved_by
+     WHERE am.pegawai_id = :pid
+     ORDER BY am.created_at DESC
+     LIMIT 10'
+);
+$stmtRiwayat->execute([':pid' => $currentUser['id']]);
+$riwayatManual = $stmtRiwayat->fetchAll();
+
+require_once __DIR__ . '/layout_header.php';
+?>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Form Pengajuan Absen Manual -->
+    <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-5 bg-amber-50 border-b border-amber-200">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold text-amber-950">Formulir Absen Manual Darurat</h3>
+                    <p class="text-xs text-amber-800 mt-0.5">
+                        Khusus pegawai yang tidak dapat scan fingerprint (tangan luka, cacat, sidik jari tidak terbaca, atau mesin error). Status awal <strong>MENUNGGU</strong> verifikasi Admin / Kepala Desa.
+                    </p>
+                </div>
+                <span class="hidden sm:inline-block px-3 py-1 rounded-full bg-amber-200 text-amber-950 text-xs font-bold">
+                    <?= e(date('H:i')) ?> WIB
+                </span>
+            </div>
+        </div>
+
+        <form action="<?= e(url('proses/absen_manual_simpan.php')) ?>" method="POST" enctype="multipart/form-data" class="p-6 space-y-5">
+            <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
+            <input type="hidden" id="latitude" name="latitude" value="">
+            <input type="hidden" id="longitude" name="longitude" value="">
+
+            <!-- Status GPS Realtime -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-sm font-semibold text-slate-700">Verifikasi Lokasi GPS (Otomatis) *</label>
+                    <button type="button"
+                            onclick="initAbsenGPS(<?= (float)$jadwal['latitude_kantor'] ?>, <?= (float)$jadwal['longitude_kantor'] ?>, <?= (int)$jadwal['radius_meter'] ?>)"
+                            class="text-xs font-semibold text-emerald-700 hover:underline">
+                        Muat Ulang GPS
+                    </button>
+                </div>
+                <div id="gps-status" class="p-4 rounded-xl border bg-sky-50 border-sky-200 text-sky-800 text-sm">
+                    Menyiapkan deteksi lokasi GPS...
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Jenis Absensi *</label>
+                    <select name="jenis" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                        <option value="MASUK">MASUK (Kehadiran Pagi)</option>
+                        <option value="PULANG">PULANG (Kepulangan Sore)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Alasan Kendala *</label>
+                    <select name="alasan" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                        <option value="">-- Pilih Alasan --</option>
+                        <option value="Tangan Luka">Tangan Luka</option>
+                        <option value="Sidik Jari Tidak Terbaca">Sidik Jari Tidak Terbaca</option>
+                        <option value="Disabilitas / Tidak Bisa Menggunakan Tangan">Disabilitas / Tidak Bisa Menggunakan Tangan</option>
+                        <option value="Mesin Error">Mesin Error</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">Keterangan Detail *</label>
+                <textarea name="keterangan" rows="3" required
+                          placeholder="Jelaskan kondisi kendala secara singkat dan jujur (contoh: Jari kanan diperban akibat luka, sudah berada di ruang pelayanan)..."
+                          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Upload Foto Selfie di Kantor *</label>
+                    <input type="file" id="foto_selfie" name="foto_selfie" required accept="image/jpeg,image/png,image/webp" capture="user"
+                           class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-700 file:text-white file:font-semibold">
+                    <p class="text-[11px] text-slate-500 mt-1">Wajib memperlihatkan wajah di area Kantor Desa (Max 3 MB).</p>
+                    <img id="preview_selfie" alt="Preview Selfie" class="hidden mt-3 w-full h-40 object-cover rounded-lg border border-slate-300">
+                </div>
+
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Upload Foto Bukti Kendala *</label>
+                    <input type="file" id="foto_bukti" name="foto_bukti" required accept="image/jpeg,image/png,image/webp" capture="environment"
+                           class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-600 file:text-white file:font-semibold">
+                    <p class="text-[11px] text-slate-500 mt-1">Foto kondisi tangan luka / tampilan error mesin (Max 3 MB).</p>
+                    <img id="preview_bukti" alt="Preview Bukti" class="hidden mt-3 w-full h-40 object-cover rounded-lg border border-slate-300">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+                <span class="text-xs text-slate-500">Jarak terdeteksi: <strong id="gps-jarak-text">-</strong></span>
+                <button type="submit" id="btn-submit-manual" disabled
+                        class="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-bold shadow transition">
+                    Kirim Pengajuan Absen Manual
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Riwayat Pengajuan Manual Saya -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-5 border-b border-slate-200">
+            <h3 class="text-base font-bold text-slate-800">Status Pengajuan Saya</h3>
+            <p class="text-xs text-slate-500">10 pengajuan absensi manual terakhir Anda.</p>
+        </div>
+
+        <div class="divide-y divide-slate-200 max-h-[620px] overflow-y-auto">
+            <?php if (empty($riwayatManual)): ?>
+                <div class="p-6 text-center text-xs text-slate-500">Belum pernah mengajukan absen manual.</div>
+            <?php else: ?>
+                <?php foreach ($riwayatManual as $rm): ?>
+                    <?php
+                    $badge = [
+                        'MENUNGGU'  => 'bg-sky-100 text-sky-800',
+                        'DISETUJUI' => 'bg-emerald-100 text-emerald-800',
+                        'DITOLAK'   => 'bg-rose-100 text-rose-800',
+                    ][$rm['status_approval']] ?? 'bg-slate-100 text-slate-700';
+                    ?>
+                    <div class="p-4 text-xs space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-800">
+                                <?= e(formatTanggalIndo($rm['tanggal'])) ?> &bull; <?= e($rm['jenis']) ?>
+                            </span>
+                            <span class="px-2 py-0.5 rounded-full font-bold text-[10px] <?= $badge ?>">
+                                <?= e($rm['status_approval']) ?>
+                            </span>
+                        </div>
+                        <div class="text-slate-600">
+                            Pukul <strong><?= e(substr($rm['waktu_pengajuan'], 0, 5)) ?> WIB</strong> &bull; Jarak <?= (int)$rm['jarak_meter'] ?> m
+                        </div>
+                        <div class="text-amber-800 font-medium">Alasan: <?= e($rm['alasan']) ?></div>
+                        <?php if (!empty($rm['catatan_approval'])): ?>
+                            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-600">
+                                <strong>Catatan Verifikator<?= $rm['approver_nama'] ? ' (' . e($rm['approver_nama']) . ')' : '' ?>:</strong>
+                                <?= e($rm['catatan_approval']) ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+
+<script src="<?= e(url('assets/js/gps_camera.js')) ?>"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    initAbsenGPS(<?= (float)$jadwal['latitude_kantor'] ?>, <?= (float)$jadwal['longitude_kantor'] ?>, <?= (int)$jadwal['radius_meter'] ?>);
+    bindImagePreview('foto_selfie', 'preview_selfie');
+    bindImagePreview('foto_bukti', 'preview_bukti');
+});
+</script>
+
+<?php require_once __DIR__ . '/layout_footer.php'; ?>
