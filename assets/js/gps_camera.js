@@ -20,18 +20,18 @@
     }
 
     /**
-     * Inisialisasi GPS pada halaman absen_manual.php
-     * Menggunakan watchPosition singkat agar mengambil bacaan GPS paling akurat (bukan sinyal kasar pertama).
+     * Deteksi GPS bersama (watchPosition singkat agar akurat) untuk Absen Manual & Absen QR Code
      */
     let activeWatchId = null;
     let activeWatchTimer = null;
 
-    window.initAbsenGPS = function (kantorLat, kantorLon, maxRadius) {
-        const latInput = document.getElementById('latitude');
-        const lonInput = document.getElementById('longitude');
-        const statusBox = document.getElementById('gps-status');
-        const btnSubmit = document.getElementById('btn-submit-manual');
-        const jarakLabel = document.getElementById('gps-jarak-text');
+    function initRadiusGPS(options) {
+        const latInput = document.getElementById(options.latId || 'latitude');
+        const lonInput = document.getElementById(options.lonId || 'longitude');
+        const statusBox = document.getElementById(options.statusId || 'gps-status');
+        const btnSubmit = options.submitId ? document.getElementById(options.submitId) : null;
+        const jarakLabel = document.getElementById(options.jarakId || 'gps-jarak-text');
+        const notify = typeof options.onChange === 'function' ? options.onChange : function () {};
 
         if (!latInput || !lonInput || !statusBox) return;
 
@@ -48,6 +48,7 @@
             const styles = {
                 loading: 'bg-sky-50 border-sky-200 text-sky-800',
                 ok: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+                info: 'bg-slate-50 border-slate-200 text-slate-700',
                 error: 'bg-rose-50 border-rose-200 text-rose-800',
             };
             statusBox.className = 'p-4 rounded-xl border text-sm transition ' + (styles[type] || styles.loading);
@@ -61,9 +62,18 @@
             return meter + ' meter';
         }
 
+        if (options.optional && !options.required) {
+            setStatus('info', '<strong>Validasi GPS Opsional:</strong> Admin menonaktifkan kewajiban radius GPS untuk absen QR Code.');
+            if (jarakLabel) jarakLabel.textContent = 'Tidak diwajibkan';
+            if (btnSubmit) btnSubmit.disabled = false;
+            notify(true, null);
+            return;
+        }
+
         if (!navigator.geolocation) {
             setStatus('error', '<strong>GPS Tidak Didukung:</strong> Browser Anda tidak mendukung Geolocation. Gunakan HP/browser modern.');
             if (btnSubmit) btnSubmit.disabled = true;
+            notify(false, null);
             return;
         }
 
@@ -75,36 +85,38 @@
             const lat = pos.coords.latitude;
             const lon = pos.coords.longitude;
             const acc = Math.round(pos.coords.accuracy || 0);
-            const jarak = hitungJarakMeter(lat, lon, kantorLat, kantorLon);
+            const jarak = hitungJarakMeter(lat, lon, options.kantorLat, options.kantorLon);
 
             latInput.value = lat.toFixed(8);
             lonInput.value = lon.toFixed(8);
             if (jarakLabel) {
-                jarakLabel.textContent = formatJarak(jarak) + ' (Maksimal ' + maxRadius + ' meter)';
+                jarakLabel.textContent = formatJarak(jarak) + ' (Maksimal ' + options.maxRadius + ' meter)';
             }
 
             const lowAccNote = acc > 150
                 ? '<div class="text-[11px] mt-1.5 text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">Catatan: Akurasi lokasi perangkat saat ini masih kasar (±' + acc + ' m, umum terjadi di laptop/PC tanpa chip GPS). Untuk hasil paling presisi, buka dari HP dengan GPS aktif atau klik Muat Ulang GPS.</div>'
                 : '';
 
-            if (jarak <= maxRadius) {
+            if (jarak <= options.maxRadius) {
                 setStatus(
                     'ok',
                     '<div class="font-semibold">Lokasi Valid — Dalam Radius Kantor Desa Neglasari</div>' +
                     '<div class="text-xs mt-1">Koordinat Anda: <span class="font-mono">' + lat.toFixed(6) + ', ' + lon.toFixed(6) + '</span>' +
-                    ' | Jarak: <strong>' + formatJarak(jarak) + '</strong> (Batas: ' + maxRadius + ' m) | Akurasi ±' + acc + ' m</div>' +
+                    ' | Jarak: <strong>' + formatJarak(jarak) + '</strong> (Batas: ' + options.maxRadius + ' m) | Akurasi ±' + acc + ' m</div>' +
                     lowAccNote
                 );
                 if (btnSubmit) btnSubmit.disabled = false;
+                notify(true, { lat, lon, jarak });
             } else {
                 setStatus(
                     'error',
                     '<div class="font-semibold">Lokasi Di Luar Radius Kantor Desa Neglasari!</div>' +
-                    '<div class="text-xs mt-1">Jarak terdeteksi: <strong>' + formatJarak(jarak) + '</strong> (maksimal ' + maxRadius + ' meter).</div>' +
-                    '<div class="text-[11px] mt-1 opacity-90">Koordinat Anda: <span class="font-mono">' + lat.toFixed(6) + ', ' + lon.toFixed(6) + '</span> (±' + acc + ' m) &bull; Titik Kantor: <span class="font-mono">' + Number(kantorLat).toFixed(6) + ', ' + Number(kantorLon).toFixed(6) + '</span></div>' +
+                    '<div class="text-xs mt-1">Jarak terdeteksi: <strong>' + formatJarak(jarak) + '</strong> (maksimal ' + options.maxRadius + ' meter).</div>' +
+                    '<div class="text-[11px] mt-1 opacity-90">Koordinat Anda: <span class="font-mono">' + lat.toFixed(6) + ', ' + lon.toFixed(6) + '</span> (±' + acc + ' m) &bull; Titik Kantor: <span class="font-mono">' + Number(options.kantorLat).toFixed(6) + ', ' + Number(options.kantorLon).toFixed(6) + '</span></div>' +
                     lowAccNote
                 );
                 if (btnSubmit) btnSubmit.disabled = true;
+                notify(false, { lat, lon, jarak });
             }
         }
 
@@ -126,8 +138,8 @@
                     bestPos = pos;
                     renderPosition(bestPos);
                 }
-                const jarakNow = hitungJarakMeter(pos.coords.latitude, pos.coords.longitude, kantorLat, kantorLon);
-                if (jarakNow <= maxRadius && (pos.coords.accuracy || 999) <= 50) {
+                const jarakNow = hitungJarakMeter(pos.coords.latitude, pos.coords.longitude, options.kantorLat, options.kantorLon);
+                if (jarakNow <= options.maxRadius && (pos.coords.accuracy || 999) <= 50) {
                     stopWatch();
                 }
             },
@@ -140,12 +152,42 @@
                 if (err.code === 3) pesan = 'Waktu pencarian GPS habis (timeout). Silakan coba lagi.';
                 setStatus('error', '<strong>Gagal Deteksi GPS:</strong> ' + pesan);
                 if (btnSubmit) btnSubmit.disabled = true;
+                notify(false, null);
             },
             { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
         );
-
         // Hentikan watch setelah 8 detik agar hemat baterai
         activeWatchTimer = setTimeout(stopWatch, 8000);
+    }
+
+    /**
+     * Inisialisasi GPS pada halaman absen_manual.php
+     */
+    window.initAbsenGPS = function (kantorLat, kantorLon, maxRadius) {
+        initRadiusGPS({
+            kantorLat,
+            kantorLon,
+            maxRadius,
+            required: true,
+            submitId: 'btn-submit-manual',
+            outOfRangeMessage: 'Absensi manual hanya dapat diajukan dari area Kantor Desa Neglasari.'
+        });
+    };
+
+    /**
+     * Inisialisasi GPS pada halaman qr_absen.php
+     */
+    window.initQrGPS = function (kantorLat, kantorLon, maxRadius, wajibGps, onChange) {
+        initRadiusGPS({
+            kantorLat,
+            kantorLon,
+            maxRadius,
+            required: Boolean(wajibGps),
+            optional: !wajibGps,
+            submitId: 'btn-submit-qr-manual',
+            outOfRangeMessage: 'Absen QR Code hanya dapat dilakukan di area Kantor Desa Neglasari.',
+            onChange: onChange
+        });
     };
 
     /**

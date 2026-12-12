@@ -5,6 +5,7 @@ require_once __DIR__ . '/../config/koneksi.php';
 require_once __DIR__ . '/../config/function.php';
 
 $currentUser = requireRole(['admin']);
+ensureQrSchema($pdo);
 $pageTitle   = 'Pengaturan Jadwal Kerja & Radius Kantor';
 $activeMenu  = 'jadwal';
 
@@ -98,6 +99,17 @@ require_once __DIR__ . '/layout_header.php';
                                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
                     </div>
                 </div>
+
+                <label class="flex items-start gap-3 p-3.5 rounded-xl border border-sky-200 bg-sky-50/70 cursor-pointer">
+                    <input type="checkbox" name="qr_wajib_gps" value="1" <?= !empty($jadwal['qr_wajib_gps']) ? 'checked' : '' ?>
+                           class="mt-0.5 rounded text-sky-600 focus:ring-sky-500">
+                    <div>
+                        <div class="text-sm font-semibold text-slate-800">Wajibkan Validasi Radius GPS saat Absen QR Code</div>
+                        <div class="text-xs text-slate-600 mt-0.5">
+                            Jika dicentang, pegawai wajib berada dalam radius Kantor Desa saat memindai QR Code. Nonaktifkan jika cukup dengan token QR dinamis saja (misalnya untuk uji coba di PC/laptop tanpa GPS).
+                        </div>
+                    </div>
+                </label>
             </div>
 
             <div class="flex justify-end pt-2">
@@ -131,6 +143,12 @@ require_once __DIR__ . '/layout_header.php';
                 <div class="flex justify-between border-b border-emerald-800 pb-2">
                     <dt class="text-emerald-300">Radius GPS Manual</dt>
                     <dd class="font-bold text-white"><?= (int)$jadwal['radius_meter'] ?> meter</dd>
+                </div>
+                <div class="flex justify-between border-b border-emerald-800 pb-2">
+                    <dt class="text-emerald-300">GPS Absen QR Code</dt>
+                    <dd class="font-bold <?= !empty($jadwal['qr_wajib_gps']) ? 'text-emerald-300' : 'text-amber-300' ?>">
+                        <?= !empty($jadwal['qr_wajib_gps']) ? 'Wajib (' . (int)$jadwal['radius_meter'] . ' m)' : 'Opsional' ?>
+                    </dd>
                 </div>
                 <div>
                     <dt class="text-emerald-300 mb-1">Hari Kerja</dt>

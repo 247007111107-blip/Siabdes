@@ -22,7 +22,7 @@ if ($pegawaiId > 0) {
     $sql .= ' AND a.pegawai_id = :pid';
     $params[':pid'] = $pegawaiId;
 }
-if (in_array($metode, ['FINGERPRINT', 'MANUAL'], true)) {
+if (in_array($metode, ['FINGERPRINT', 'MANUAL', 'QR_CODE'], true)) {
     $sql .= ' AND a.metode = :metode';
     $params[':metode'] = $metode;
 }
@@ -56,6 +56,7 @@ if ($format === 'excel') {
             th { background-color: #065f46; color: #ffffff; text-align: center; }
             .kop { border: none; text-align: center; font-weight: bold; }
             .fp { background-color: #d1fae5; color: #065f46; font-weight: bold; text-align: center; }
+            .qr { background-color: #e0f2fe; color: #075985; font-weight: bold; text-align: center; }
             .mn { background-color: #fef3c7; color: #92400e; font-weight: bold; text-align: center; }
         </style>
     </head>
@@ -80,6 +81,7 @@ if ($format === 'excel') {
             </thead>
             <tbody>
                 <?php foreach ($rows as $i => $r): ?>
+                    <?php $mInfo = infoMetodeAbsensi($r['metode']); ?>
                     <tr>
                         <td align="center"><?= $i + 1 ?></td>
                         <td><?= e(formatTanggalIndo($r['tanggal'])) ?></td>
@@ -88,7 +90,7 @@ if ($format === 'excel') {
                         <td><?= e($r['jabatan']) ?></td>
                         <td align="center"><?= $r['jam_masuk'] ? e(substr($r['jam_masuk'], 0, 5)) : '-' ?></td>
                         <td align="center"><?= $r['jam_pulang'] ? e(substr($r['jam_pulang'], 0, 5)) : '-' ?></td>
-                        <td class="<?= $r['metode'] === 'MANUAL' ? 'mn' : 'fp' ?>"><?= e($r['metode']) ?></td>
+                        <td class="<?= e($mInfo['excelClass']) ?>"><?= e($mInfo['label']) ?></td>
                         <td>
                             <?= $r['status_kehadiran'] === 'TERLAMBAT' ? 'Terlambat (+' . (int)$r['menit_terlambat'] . ' mnt)' : 'Tepat Waktu' ?>
                             <?= !empty($r['keterangan']) ? ' - ' . e($r['keterangan']) : '' ?>
@@ -142,7 +144,7 @@ if ($format === 'excel') {
                 <div class="text-sm font-bold tracking-wider uppercase text-slate-700">PEMERINTAH KABUPATEN TASIKMALAYA</div>
                 <div class="text-xl font-extrabold tracking-wide uppercase"><?= e(KOP_PEMERINTAH) ?></div>
                 <div class="text-base font-bold uppercase"><?= e(INSTANSI_NAME) ?></div>
-                <div class="text-xs text-slate-600 mt-1">SIABDES &mdash; Sistem Absensi Hybrid (Fingerprint &amp; Manual Terverifikasi)</div>
+                <div class="text-xs text-slate-600 mt-1">SIABDES &mdash; Sistem Absensi Hybrid (Fingerprint, QR Code &amp; Manual Terverifikasi)</div>
             </div>
             <div class="w-20 shrink-0 hidden sm:block"></div>
         </div>
@@ -176,6 +178,7 @@ if ($format === 'excel') {
                     </tr>
                 <?php else: ?>
                     <?php foreach ($rows as $idx => $r): ?>
+                        <?php $mInfo = infoMetodeAbsensi($r['metode']); ?>
                         <tr>
                             <td class="border border-slate-400 px-2 py-1.5 text-center"><?= $idx + 1 ?></td>
                             <td class="border border-slate-400 px-2 py-1.5 whitespace-nowrap"><?= e(formatTanggalIndo($r['tanggal'])) ?></td>
@@ -186,8 +189,8 @@ if ($format === 'excel') {
                             <td class="border border-slate-400 px-2 py-1.5"><?= e($r['jabatan']) ?></td>
                             <td class="border border-slate-400 px-2 py-1.5 text-center"><?= $r['jam_masuk'] ? e(substr($r['jam_masuk'], 0, 5)) : '-' ?></td>
                             <td class="border border-slate-400 px-2 py-1.5 text-center"><?= $r['jam_pulang'] ? e(substr($r['jam_pulang'], 0, 5)) : '-' ?></td>
-                            <td class="border border-slate-400 px-2 py-1.5 text-center font-bold <?= $r['metode'] === 'MANUAL' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900' ?>">
-                                <?= e($r['metode']) ?>
+                            <td class="border border-slate-400 px-2 py-1.5 text-center font-bold <?= e($mInfo['printClass']) ?>">
+                                <?= e($mInfo['label']) ?>
                             </td>
                             <td class="border border-slate-400 px-2 py-1.5 text-center">
                                 <?= $r['status_kehadiran'] === 'TERLAMBAT' ? 'Terlambat (+' . (int)$r['menit_terlambat'] . ' mnt)' : 'Tepat Waktu' ?>

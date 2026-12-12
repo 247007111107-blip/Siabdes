@@ -70,12 +70,19 @@ $flash = getFlash();
             <a href="<?= e(url('pages/absen.php')) ?>" class="<?= $navClass('absen') ?>">
                 <span>Riwayat Absensi</span>
             </a>
+            <a href="<?= e(url('pages/qr_absen.php')) ?>" class="<?= $navClass('qr_absen') ?>">
+                <span>Absen QR Code</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-400 text-sky-950 font-bold">QR</span>
+            </a>
             <a href="<?= e(url('pages/absen_manual.php')) ?>" class="<?= $navClass('absen_manual') ?>">
                 <span>Absen Manual Darurat</span>
                 <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400 text-amber-950 font-bold">WEB</span>
             </a>
 
             <?php if (in_array($currentUser['role'], ['admin', 'kepala_desa'], true)): ?>
+                <a href="<?= e(url('pages/qr_display.php')) ?>" class="<?= $navClass('qr_display') ?>">
+                    <span>Display QR Kantor</span>
+                </a>
                 <a href="<?= e(url('pages/absen_manual_approve.php')) ?>" class="<?= $navClass('absen_approve') ?>">
                     <span>Verifikasi Manual</span>
                     <?php if ($pendingManualCount > 0): ?>

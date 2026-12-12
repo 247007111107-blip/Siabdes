@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS `jadwal_kerja` (
     `latitude_kantor` DECIMAL(10, 8) NOT NULL DEFAULT -7.46684070,
     `longitude_kantor` DECIMAL(11, 8) NOT NULL DEFAULT 108.22251010,
     `radius_meter` INT NOT NULL DEFAULT 150 COMMENT 'Radius validasi GPS absen manual (meter)',
+    `qr_wajib_gps` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1 = wajib validasi radius GPS saat absen QR Code, 0 = nonaktif',
     `updated_by` INT DEFAULT NULL,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT `fk_jadwal_updater` FOREIGN KEY (`updated_by`) REFERENCES `pegawai`(`id`) ON DELETE SET NULL
@@ -55,8 +56,8 @@ CREATE TABLE IF NOT EXISTS `absensi` (
     `tanggal` DATE NOT NULL,
     `jam_masuk` TIME DEFAULT NULL,
     `jam_pulang` TIME DEFAULT NULL,
-    `metode` ENUM('FINGERPRINT', 'MANUAL') NOT NULL DEFAULT 'FINGERPRINT',
-    `metode_pulang` ENUM('FINGERPRINT', 'MANUAL') DEFAULT NULL,
+    `metode` ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE') NOT NULL DEFAULT 'FINGERPRINT',
+    `metode_pulang` ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE') DEFAULT NULL,
     `status_kehadiran` ENUM('TEPAT_WAKTU', 'TERLAMBAT', 'TIDAK_HADIR') NOT NULL DEFAULT 'TEPAT_WAKTU',
     `menit_terlambat` INT NOT NULL DEFAULT 0,
     `keterangan` TEXT DEFAULT NULL,
@@ -114,6 +115,21 @@ CREATE TABLE IF NOT EXISTS `fingerprint_log` (
     `uploaded_by` INT DEFAULT NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT `fk_fp_uploader` FOREIGN KEY (`uploaded_by`) REFERENCES `pegawai`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ==========================================================
+-- 6. TABEL QR TOKENS (Token dinamis QR Code Kantor Desa)
+-- ==========================================================
+CREATE TABLE IF NOT EXISTS `qr_tokens` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `token` VARCHAR(64) NOT NULL UNIQUE,
+    `tanggal` DATE NOT NULL,
+    `created_by` INT DEFAULT NULL,
+    `expires_at` DATETIME NOT NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY `idx_qr_expires` (`expires_at`),
+    KEY `idx_qr_tanggal` (`tanggal`),
+    CONSTRAINT `fk_qr_creator` FOREIGN KEY (`created_by`) REFERENCES `pegawai`(`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ==========================================================
