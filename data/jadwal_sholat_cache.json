@@ -50,5 +50,31 @@
         },
         "metode_label": "Kementerian Agama RI (Kemenag)",
         "fetched_at": "2026-12-12 09:49:09"
+    },
+    "55a4d33a728aeb05726606f690c29749": {
+        "tanggal": "2026-12-12",
+        "tanggal_indo": "Sabtu, 12 Desember 2026",
+        "hijriah": "3 Rajab 1448 H",
+        "timings": {
+            "imsak": "03:49",
+            "subuh": "03:59",
+            "terbit": "05:24",
+            "dzuhur": "11:41",
+            "ashar": "15:08",
+            "maghrib": "17:57",
+            "isya": "19:13"
+        },
+        "sumber": "api",
+        "sumber_label": "API Aladhan (timingsByCity)",
+        "dari_cache": false,
+        "api_error": null,
+        "config": {
+            "kota": "Tasikmalaya",
+            "latitude": -7.4668407,
+            "longitude": 108.2225101,
+            "metode": 20
+        },
+        "metode_label": "Kementerian Agama RI (Kemenag)",
+        "fetched_at": "2026-12-12 21:00:21"
     }
 }
