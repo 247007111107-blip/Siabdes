@@ -47,9 +47,9 @@ if (empty($rows)) {
     redirect('pages/fingerprint_import.php');
 }
 
-// Ambil peta fingerprint_id => pegawai_id
+// Ambil peta fingerprint_id => pegawai_id (hanya pegawai berstatus AKTIF)
 $pegawaiMap = [];
-$stmtPeg = $pdo->query('SELECT id, fingerprint_id FROM pegawai WHERE fingerprint_id IS NOT NULL AND fingerprint_id <> ""');
+$stmtPeg = $pdo->query('SELECT id, fingerprint_id FROM pegawai WHERE status_aktif = 1 AND fingerprint_id IS NOT NULL AND fingerprint_id <> ""');
 foreach ($stmtPeg->fetchAll() as $p) {
     $pegawaiMap[trim((string)$p['fingerprint_id'])] = (int)$p['id'];
 }
@@ -105,7 +105,7 @@ for ($i = $startIdx; $i < count($rows); $i++) {
 }
 
 $berhasil = 0;
-$stmtCek = $pdo->prepare('SELECT id, jam_masuk, jam_pulang FROM absensi WHERE pegawai_id = :pid AND tanggal = :tgl LIMIT 1');
+$stmtCek = $pdo->prepare('SELECT id, jam_masuk, jam_pulang, metode, metode_pulang, keterangan FROM absensi WHERE pegawai_id = :pid AND tanggal = :tgl LIMIT 1');
 $stmtInsert = $pdo->prepare(
     'INSERT INTO absensi (pegawai_id, tanggal, jam_masuk, jam_pulang, metode, metode_pulang, status_kehadiran, menit_terlambat, keterangan)
      VALUES (:pid, :tgl, :masuk, :pulang, "FINGERPRINT", :mpulang, :status, :telat, :ket)'
@@ -114,8 +114,8 @@ $stmtUpdate = $pdo->prepare(
     'UPDATE absensi SET
         jam_masuk = COALESCE(:masuk, jam_masuk),
         jam_pulang = COALESCE(:pulang, jam_pulang),
-        metode = "FINGERPRINT",
-        metode_pulang = CASE WHEN :pulang2 IS NOT NULL THEN "FINGERPRINT" ELSE metode_pulang END,
+        metode = :metode,
+        metode_pulang = :mpulang,
         status_kehadiran = :status,
         menit_terlambat = :telat,
         keterangan = :ket
@@ -148,15 +148,28 @@ foreach ($grouped as $pegawaiId => $dates) {
                 ':ket'     => 'Import Fingerprint (' . strtoupper($brandKey) . ')',
             ]);
         } else {
-            $finalMasuk = $existing['jam_masuk'] ? min($existing['jam_masuk'], $jamMasuk) : $jamMasuk;
+            // Jangan menimpa metode MANUAL/QR_CODE jika jam masuk sebelumnya sudah lebih awal/sama
+            $fpMasukDipakai = empty($existing['jam_masuk']) || ($jamMasuk < $existing['jam_masuk']);
+            $finalMasuk     = $fpMasukDipakai ? $jamMasuk : $existing['jam_masuk'];
+            $finalMetode    = $fpMasukDipakai ? 'FINGERPRINT' : $existing['metode'];
+
+            $fpPulangDipakai = $jamPulang !== null && (empty($existing['jam_pulang']) || $jamPulang > $existing['jam_pulang']);
+            $finalPulang     = $fpPulangDipakai ? $jamPulang : $existing['jam_pulang'];
+            $finalMPulang    = $fpPulangDipakai ? 'FINGERPRINT' : $existing['metode_pulang'];
+
             $evalUpdate = hitungStatusKehadiran($finalMasuk, $jadwal);
+            $ketFinal   = $fpMasukDipakai
+                ? ('Sinkronisasi Fingerprint (' . strtoupper($brandKey) . ')')
+                : ($existing['keterangan'] ?: 'Sinkronisasi Fingerprint (' . strtoupper($brandKey) . ')');
+
             $stmtUpdate->execute([
                 ':masuk'   => $finalMasuk,
-                ':pulang'  => $jamPulang,
-                ':pulang2' => $jamPulang,
+                ':pulang'  => $finalPulang,
+                ':metode'  => $finalMetode,
+                ':mpulang' => $finalMPulang,
                 ':status'  => $evalUpdate['status'],
                 ':telat'   => $evalUpdate['menit_terlambat'],
-                ':ket'     => 'Sinkronisasi Fingerprint (' . strtoupper($brandKey) . ')',
+                ':ket'     => $ketFinal,
                 ':id'      => $existing['id'],
             ]);
         }

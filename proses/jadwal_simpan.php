@@ -18,10 +18,17 @@ $jamMasuk       = trim($_POST['jam_masuk'] ?? '08:00');
 $jamPulang      = trim($_POST['jam_pulang'] ?? '16:00');
 $toleransiTelat = (int)($_POST['toleransi_telat'] ?? 15);
 $hariKerjaArr   = $_POST['hari_kerja'] ?? [];
-$latKantor      = (float)($_POST['latitude_kantor'] ?? -6.91746390);
-$lonKantor      = (float)($_POST['longitude_kantor'] ?? 107.61912280);
+$latRaw         = trim((string)($_POST['latitude_kantor'] ?? ''));
+$lonRaw         = trim((string)($_POST['longitude_kantor'] ?? ''));
+$latKantor      = is_numeric($latRaw) ? (float)$latRaw : -7.46684070;
+$lonKantor      = is_numeric($lonRaw) ? (float)$lonRaw : 108.22251010;
 $radiusMeter    = (int)($_POST['radius_meter'] ?? 150);
 $qrWajibGps     = isset($_POST['qr_wajib_gps']) ? 1 : 0;
+
+if (!is_numeric($latRaw) || !is_numeric($lonRaw) || $latKantor < -90 || $latKantor > 90 || $lonKantor < -180 || $lonKantor > 180 || ($latKantor == 0.0 && $lonKantor == 0.0)) {
+    setFlash('error', 'Format koordinat Latitude / Longitude Kantor Desa tidak valid.');
+    redirect('pages/jadwal.php');
+}
 
 $validHari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 $hariTerpilih = array_values(array_intersect($validHari, is_array($hariKerjaArr) ? $hariKerjaArr : []));
@@ -41,9 +48,14 @@ if ($radiusMeter < 20 || $radiusMeter > 5000) {
     redirect('pages/jadwal.php');
 }
 
-// Normalisasi format waktu HH:MM:SS
+// Normalisasi format waktu HH:MM:SS dan validasi jam pulang > jam masuk
 $jamMasukSql  = strlen($jamMasuk) === 5 ? $jamMasuk . ':00' : $jamMasuk;
 $jamPulangSql = strlen($jamPulang) === 5 ? $jamPulang . ':00' : $jamPulang;
+
+if (strtotime('2000-01-01 ' . $jamPulangSql) <= strtotime('2000-01-01 ' . $jamMasukSql)) {
+    setFlash('error', 'Jam pulang harus lebih akhir daripada jam masuk.');
+    redirect('pages/jadwal.php');
+}
 
 $stmt = $pdo->prepare(
     'UPDATE jadwal_kerja SET

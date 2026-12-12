@@ -122,30 +122,36 @@ require_once __DIR__ . '/layout_header.php';
                             </div>
 
                             <?php if ($item['status_approval'] === 'MENUNGGU'): ?>
-                                <form action="<?= e(url('proses/absen_manual_verifikasi.php')) ?>" method="POST" class="space-y-3 pt-2 border-t border-slate-200">
-                                    <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
-                                    <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
-
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Verifikasi (Admin / Kepala Desa)</label>
-                                        <input type="text" name="catatan_approval" required
-                                               placeholder="Contoh: Terverifikasi hadir di kantor / Bukti kurang jelas"
-                                               class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <?php if ((int)$item['pegawai_id'] === (int)$currentUser['id']): ?>
+                                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                                        <strong>Tidak Dapat Verifikasi Sendiri:</strong> Ini adalah pengajuan milik Anda sendiri. Demi transparansi, persetujuan wajib dilakukan oleh Admin atau Kepala Desa lainnya.
                                     </div>
+                                <?php else: ?>
+                                    <form action="<?= e(url('proses/absen_manual_verifikasi.php')) ?>" method="POST" class="space-y-3 pt-2 border-t border-slate-200">
+                                        <input type="hidden" name="csrf_token" value="<?= e(csrfToken()) ?>">
+                                        <input type="hidden" name="id" value="<?= (int)$item['id'] ?>">
 
-                                    <div class="flex flex-wrap gap-2">
-                                        <button type="submit" name="aksi" value="APPROVE"
-                                                onclick="return confirm('Setujui pengajuan absen manual ini? Data akan langsung masuk ke rekap absensi sah (metode MANUAL).');"
-                                                class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition">
-                                            &#10003; APPROVE (Setujui)
-                                        </button>
-                                        <button type="submit" name="aksi" value="TOLAK"
-                                                onclick="return confirm('Tolak pengajuan absen manual ini?');"
-                                                class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
-                                            &#10005; TOLAK
-                                        </button>
-                                    </div>
-                                </form>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Verifikasi (Admin / Kepala Desa)</label>
+                                            <input type="text" name="catatan_approval" required
+                                                   placeholder="Contoh: Terverifikasi hadir di kantor / Bukti kurang jelas"
+                                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 outline-none">
+                                        </div>
+
+                                        <div class="flex flex-wrap gap-2">
+                                            <button type="submit" name="aksi" value="APPROVE"
+                                                    onclick="return confirm('Setujui pengajuan absen manual ini? Data akan langsung masuk ke rekap absensi sah (metode MANUAL).');"
+                                                    class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition">
+                                                &#10003; APPROVE (Setujui)
+                                            </button>
+                                            <button type="submit" name="aksi" value="TOLAK"
+                                                    onclick="return confirm('Tolak pengajuan absen manual ini?');"
+                                                    class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+                                                &#10005; TOLAK
+                                            </button>
+                                        </div>
+                                    </form>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
                                     <div><strong>Diverifikasi oleh:</strong> <?= e($item['approver_nama'] ?? '-') ?> pada <?= e($item['approved_at'] ? date('d/m/Y H:i', strtotime($item['approved_at'])) : '-') ?></div>

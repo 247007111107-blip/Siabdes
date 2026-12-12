@@ -39,6 +39,12 @@ if ($pengajuan['status_approval'] !== 'MENUNGGU') {
     redirect('pages/absen_manual_approve.php');
 }
 
+// Cegah konflik kepentingan: Admin / Kepala Desa tidak boleh menyetujui atau menolak pengajuan miliknya sendiri
+if ((int)$pengajuan['pegawai_id'] === (int)$currentUser['id']) {
+    setFlash('error', 'Anda tidak dapat memverifikasi pengajuan absen manual milik Anda sendiri. Verifikasi wajib dilakukan oleh Admin atau Kepala Desa lain.');
+    redirect('pages/absen_manual_approve.php');
+}
+
 $statusBaru = $aksi === 'APPROVE' ? 'DISETUJUI' : 'DITOLAK';
 
 try {

@@ -19,7 +19,9 @@ $absenToday = $stmtToday->fetch();
 
 $sudahMasuk  = $absenToday && !empty($absenToday['jam_masuk']);
 $sudahPulang = $absenToday && !empty($absenToday['jam_pulang']);
-$defaultJenis = $sudahMasuk && !$sudahPulang ? 'PULANG' : 'MASUK';
+$isHariKerjaNow = isHariKerja($hariIni, $jadwal);
+$bisaPulang  = $sudahMasuk && !$sudahPulang;
+$defaultJenis = $bisaPulang ? 'PULANG' : 'MASUK';
 
 require_once __DIR__ . '/layout_header.php';
 ?>
@@ -42,6 +44,12 @@ require_once __DIR__ . '/layout_header.php';
         </div>
 
         <div class="p-6 space-y-5">
+            <?php if (!$isHariKerjaNow): ?>
+                <div class="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+                    <strong>Hari Libur / Di Luar Hari Kerja:</strong> Hari ini tidak termasuk hari kerja aktif (<?= e($jadwal['hari_kerja']) ?>). Absensi QR Code otomatis ditutup hingga hari kerja berikutnya.
+                </div>
+            <?php endif; ?>
+
             <!-- Status GPS -->
             <div>
                 <div class="flex items-center justify-between mb-1.5">
@@ -71,12 +79,18 @@ require_once __DIR__ . '/layout_header.php';
                     </div>
                 </label>
 
-                <label class="flex items-center gap-2.5 p-3.5 rounded-xl border cursor-pointer transition <?= $sudahPulang ? 'bg-slate-50 border-slate-200 opacity-60' : 'bg-sky-50/50 border-sky-300' ?>">
-                    <input type="radio" name="jenis_qr" value="PULANG" <?= $defaultJenis === 'PULANG' ? 'checked' : '' ?> <?= $sudahPulang ? 'disabled' : '' ?>>
+                <label class="flex items-center gap-2.5 p-3.5 rounded-xl border transition <?= (!$bisaPulang || !$isHariKerjaNow) ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed' : 'bg-sky-50/50 border-sky-300 cursor-pointer' ?>">
+                    <input type="radio" name="jenis_qr" value="PULANG" <?= $defaultJenis === 'PULANG' ? 'checked' : '' ?> <?= (!$bisaPulang || !$isHariKerjaNow) ? 'disabled' : '' ?>>
                     <div>
                         <div class="text-sm font-bold text-slate-800">PULANG</div>
                         <div class="text-[11px] text-slate-500">
-                            <?= $sudahPulang ? 'Sudah tercatat (' . e(substr($absenToday['jam_pulang'], 0, 5)) . ')' : 'Kepulangan kerja' ?>
+                            <?php if ($sudahPulang): ?>
+                                Sudah tercatat (<?= e(substr($absenToday['jam_pulang'], 0, 5)) ?>)
+                            <?php elseif (!$sudahMasuk): ?>
+                                Lakukan absen MASUK dulu
+                            <?php else: ?>
+                                Kepulangan kerja
+                            <?php endif; ?>
                         </div>
                     </div>
                 </label>

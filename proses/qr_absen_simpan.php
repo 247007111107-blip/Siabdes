@@ -55,6 +55,16 @@ $hariIni = date('Y-m-d');
 $waktu   = date('H:i:s');
 $jadwal  = getJadwalKerja($pdo);
 
+// 0. Validasi hari kerja aktif (sesuai pengaturan di pages/jadwal.php)
+if (!isHariKerja($hariIni, $jadwal)) {
+    respondQr(
+        false,
+        'Hari ini bukan hari kerja aktif Kantor Desa Neglasari (' . $jadwal['hari_kerja'] . '). Absensi QR Code hanya dibuka pada hari kerja.',
+        [],
+        400
+    );
+}
+
 // 1. Validasi token QR aktif di database (belum expired & tanggal hari ini)
 $stmtToken = $pdo->prepare(
     'SELECT id, expires_at FROM qr_tokens
@@ -146,38 +156,28 @@ try {
         );
     }
 
-    // Jenis PULANG
-    if ($existing && !empty($existing['jam_pulang'])) {
+    // Jenis PULANG — wajib sudah absen MASUK hari ini terlebih dahulu
+    if (!$existing || empty($existing['jam_masuk'])) {
+        respondQr(false, 'Anda belum melakukan absensi MASUK hari ini. Silakan lakukan absensi MASUK terlebih dahulu sebelum absen PULANG.', [], 400);
+    }
+
+    if (!empty($existing['jam_pulang'])) {
         respondQr(false, 'Absensi PULANG Anda hari ini sudah tercatat pada pukul ' . substr($existing['jam_pulang'], 0, 5) . ' WIB.', [], 409);
     }
 
     $ketPulang = 'Pulang Scan QR Code Kantor' . $jarakNote;
-    if (!$existing) {
-        $stmtIns = $pdo->prepare(
-            'INSERT INTO absensi
-             (pegawai_id, tanggal, jam_pulang, metode, metode_pulang, status_kehadiran, menit_terlambat, keterangan)
-             VALUES (:pid, :tgl, :pulang, "QR_CODE", "QR_CODE", "TEPAT_WAKTU", 0, :ket)'
-        );
-        $stmtIns->execute([
-            ':pid'    => $pegawaiId,
-            ':tgl'    => $hariIni,
-            ':pulang' => $waktu,
-            ':ket'    => $ketPulang,
-        ]);
-    } else {
-        $stmtUpd = $pdo->prepare(
-            'UPDATE absensi SET
-                jam_pulang = :pulang,
-                metode_pulang = "QR_CODE",
-                keterangan = CONCAT(COALESCE(keterangan, ""), CASE WHEN keterangan IS NOT NULL AND keterangan <> "" THEN " | " ELSE "" END, :ket)
-             WHERE id = :id'
-        );
-        $stmtUpd->execute([
-            ':pulang' => $waktu,
-            ':ket'    => $ketPulang,
-            ':id'     => $existing['id'],
-        ]);
-    }
+    $stmtUpd = $pdo->prepare(
+        'UPDATE absensi SET
+            jam_pulang = :pulang,
+            metode_pulang = "QR_CODE",
+            keterangan = CONCAT(COALESCE(keterangan, ""), CASE WHEN keterangan IS NOT NULL AND keterangan <> "" THEN " | " ELSE "" END, :ket)
+         WHERE id = :id'
+    );
+    $stmtUpd->execute([
+        ':pulang' => $waktu,
+        ':ket'    => $ketPulang,
+        ':id'     => $existing['id'],
+    ]);
 
     respondQr(
         true,

@@ -22,6 +22,19 @@ if ($id === (int)$currentUser['id']) {
     redirect('pages/pegawai.php');
 }
 
+// Pastikan tidak menghapus satu-satunya Admin aktif tersisa
+$stmtTarget = $pdo->prepare('SELECT role, status_aktif FROM pegawai WHERE id = :id LIMIT 1');
+$stmtTarget->execute([':id' => $id]);
+$target = $stmtTarget->fetch();
+if ($target && $target['role'] === 'admin' && (int)$target['status_aktif'] === 1) {
+    $stmtCnt = $pdo->prepare("SELECT COUNT(*) FROM pegawai WHERE role = 'admin' AND status_aktif = 1 AND id <> :id");
+    $stmtCnt->execute([':id' => $id]);
+    if ((int)$stmtCnt->fetchColumn() === 0) {
+        setFlash('error', 'Tidak dapat menghapus satu-satunya Admin aktif di sistem.');
+        redirect('pages/pegawai.php');
+    }
+}
+
 $stmt = $pdo->prepare('DELETE FROM pegawai WHERE id = :id');
 $stmt->execute([':id' => $id]);
 

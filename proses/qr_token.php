@@ -6,9 +6,19 @@ require_once __DIR__ . '/../config/function.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 
-if (empty($_SESSION['user']) || !in_array($_SESSION['user']['role'], ['admin', 'kepala_desa'], true)) {
+if (empty($_SESSION['user']['id'])) {
     http_response_code(403);
-    echo json_encode(['ok' => false, 'message' => 'Akses ditolak.']);
+    echo json_encode(['ok' => false, 'message' => 'Akses ditolak. Silakan login terlebih dahulu.']);
+    exit;
+}
+
+// Verifikasi ulang status aktif & role langsung ke database
+$stmtAuth = $pdo->prepare('SELECT id, role, status_aktif FROM pegawai WHERE id = :id LIMIT 1');
+$stmtAuth->execute([':id' => (int)$_SESSION['user']['id']]);
+$authRow = $stmtAuth->fetch();
+if (!$authRow || (int)$authRow['status_aktif'] !== 1 || !in_array($authRow['role'], ['admin', 'kepala_desa'], true)) {
+    http_response_code(403);
+    echo json_encode(['ok' => false, 'message' => 'Akses ditolak. Hanya Admin atau Kepala Desa aktif yang diizinkan.']);
     exit;
 }
 

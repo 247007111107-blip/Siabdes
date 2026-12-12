@@ -105,9 +105,8 @@ $bgKantorUrl  = url('assets/img/kantor_desa_neglasari.jpg');
                 </button>
             </form>
 
-            <div class="mt-5 text-center text-sm text-slate-600">
-                Belum punya akun pegawai?
-                <a href="<?= e(url('pages/register.php')) ?>" class="text-emerald-700 font-semibold hover:underline">Daftar di sini</a>
+            <div class="mt-5 text-center text-xs text-slate-500">
+                Belum memiliki akun? Hubungi <strong class="text-slate-700">Admin / Operator Desa Neglasari</strong> untuk pendaftaran perangkat desa.
             </div>
 
             <div class="mt-6 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">

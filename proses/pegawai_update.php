@@ -4,7 +4,7 @@
 require_once __DIR__ . '/../config/koneksi.php';
 require_once __DIR__ . '/../config/function.php';
 
-requireRole(['admin']);
+$currentUser = requireRole(['admin']);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrf($_POST['csrf_token'] ?? '')) {
     setFlash('error', 'Permintaan tidak valid.');
@@ -30,6 +30,32 @@ $statusAktif    = (int)($_POST['status_aktif'] ?? 1) === 1 ? 1 : 0;
 if ($id <= 0 || $nik === '' || $nama === '' || $username === '') {
     setFlash('error', 'Data wajib tidak boleh kosong.');
     redirect('pages/pegawai.php');
+}
+
+$allowedJabatan = ['Kepala Desa', 'Sekdes', 'Kaur', 'Kadus', 'Staff'];
+$allowedRoles   = ['admin', 'kepala_desa', 'pegawai'];
+if (!in_array($jabatan, $allowedJabatan, true) || !in_array($role, $allowedRoles, true)) {
+    setFlash('error', 'Pilihan jabatan atau role tidak valid.');
+    redirect('pages/pegawai_edit.php?id=' . $id);
+}
+
+// Proteksi logis: Admin tidak boleh menonaktifkan atau menurunkan role akunnya sendiri
+if ($id === (int)$currentUser['id'] && ($statusAktif !== 1 || $role !== 'admin')) {
+    setFlash('error', 'Anda tidak dapat menonaktifkan akun sendiri atau mengubah role Anda dari Admin.');
+    redirect('pages/pegawai_edit.php?id=' . $id);
+}
+
+// Pastikan minimal selalu tersisa 1 Admin aktif di sistem
+$stmtTarget = $pdo->prepare('SELECT role, status_aktif FROM pegawai WHERE id = :id LIMIT 1');
+$stmtTarget->execute([':id' => $id]);
+$targetRow = $stmtTarget->fetch();
+if ($targetRow && $targetRow['role'] === 'admin' && (int)$targetRow['status_aktif'] === 1 && ($role !== 'admin' || $statusAktif !== 1)) {
+    $stmtAdminCnt = $pdo->prepare("SELECT COUNT(*) FROM pegawai WHERE role = 'admin' AND status_aktif = 1 AND id <> :id");
+    $stmtAdminCnt->execute([':id' => $id]);
+    if ((int)$stmtAdminCnt->fetchColumn() === 0) {
+        setFlash('error', 'Sistem harus memiliki minimal 1 Admin aktif. Tidak dapat menonaktifkan atau menurunkan Admin terakhir.');
+        redirect('pages/pegawai_edit.php?id=' . $id);
+    }
 }
 
 // Cek duplikasi pada pegawai lain

@@ -92,11 +92,10 @@ Fungsi `sapaanSunda()` pada `config/function.php` memberikan sapaan ramah khas T
 Sapaan tampil pada:
 - Notifikasi flash saat login berhasil (`proses/auth_login.php`).
 - Panel kiri Portal Login (`pages/login.php`).
-- Header Registrasi Pegawai (`pages/register.php`).
 - Hero Banner Dashboard (`pages/dashboard.php`).
 
 ### Background Foto Asli Kantor Desa
-- Disimpan di `assets/img/kantor_desa_neglasari.jpg` dan dipasang di **Halaman Login**, **Halaman Registrasi**, serta **Hero Banner Dashboard**.
+- Disimpan di `assets/img/kantor_desa_neglasari.jpg` dan dipasang di **Halaman Login** serta **Hero Banner Dashboard**.
 - **Cara mengganti foto:** Cukup timpa file `assets/img/kantor_desa_neglasari.jpg` (atau `assets/img/bg_masjid.jpg` untuk jadwal sholat) dengan foto baru berformat `.jpg` tanpa perlu mengubah kode PHP.
 - **Tips visual:** Gunakan foto orientasi *landscape* (horizontal) beresolusi HD pada siang cerah tanpa watermark agar tampilan Hero Banner Dashboard lebih tajam.
 
@@ -111,9 +110,9 @@ ALTER TABLE pegawai ADD COLUMN foto_profil VARCHAR(255) DEFAULT NULL AFTER catat
 ```
 *(Sudah masuk ke `database.sql` dan otomatis dicek oleh helper `ensureFotoProfilColumn($pdo)`.)*
 
-### Alur Unggah & Validasi
-- **Registrasi Pegawai (`pages/register.php` & `proses/auth_register.php`):** Pegawai baru **wajib** mengunggah pas foto formal berpakaian dinas/rapi berlatar **Biru** atau **Merah** (format JPG/PNG/WEBP, maks. 3 MB), dilengkapi pratinjau langsung ukuran 3x4.
-- **Kelola Pegawai oleh Admin (`pages/pegawai_tambah.php`, `pages/pegawai_edit.php`):** Admin dapat menambahkan atau mengganti foto profil perangkat desa kapan saja.
+### Alur Unggah & Validasi (Khusus Admin)
+- **Pendaftaran Mandiri Dinonaktifkan:** Demi keamanan sistem pemerintahan desa, tautan *"Daftar di sini"* beserta halaman registrasi publik telah dihapus. Penambahan akun pegawai baru **hanya dapat dilakukan oleh Admin Desa**.
+- **Kelola Pegawai oleh Admin (`pages/pegawai_tambah.php`, `pages/pegawai_edit.php`):** Admin wajib mengunggah pas foto formal berpakaian dinas/rapi berlatar **Biru** atau **Merah** (format JPG/PNG/WEBP, maks. 3 MB, dengan live preview 3x4) saat menambahkan pegawai baru, dan dapat menggantinya kapan saja melalui menu Edit Pegawai.
 - **Lokasi File:** `assets/uploads/profil/`.
 - **Penampilan Avatar:** Ditampilkan otomatis di **Hero Dashboard**, **Sidebar & Header** (`pages/layout_header.php`), serta daftar **Data Pegawai** (`pages/pegawai.php`) dengan `object-cover object-top` agar wajah pas foto tidak terpotong. Akun lama tanpa foto akan menampilkan inisial nama secara otomatis.
 
@@ -136,7 +135,35 @@ ALTER TABLE pegawai ADD COLUMN foto_profil VARCHAR(255) DEFAULT NULL AFTER catat
 
 ---
 
-## 6. Rancangan Rekomendasi Fitur Lanjutan: Absensi Dinas Luar / Perjalanan Dinas (DL)
+## 6. Alur Kerja Resmi & Kontrol Keamanan SIABDES
+
+Seluruh alur kerja disesuaikan dengan tata kelola administrasi resmi Kantor Desa Neglasari:
+
+### Hak Akses Berdasarkan Role
+| Fitur / Aksi | Admin / Operator Desa | Kepala Desa | Pegawai Desa |
+|---|:---:|:---:|:---:|
+| Pendaftaran mandiri publik | Dihapus | Dihapus | Dihapus |
+| Tambah / Edit / Hapus Data Pegawai | Ya | Lihat saja | Tidak |
+| Pengaturan Jadwal Kerja & Radius GPS | Ya | Tidak | Tidak |
+| Import Data Mesin Fingerprint | Ya | Tidak | Tidak |
+| Edit Fallback Manual Jadwal Sholat | Ya | Tidak | Tidak |
+| Display QR Code Kantor (Kiosk) | Ya | Ya | Tidak |
+| Verifikasi (Approve/Tolak) Absen Manual | Ya *(selain milik sendiri)* | Ya *(selain milik sendiri)* | Tidak |
+| Laporan & Export Excel / PDF | Ya | Ya | Tidak |
+| Absen QR Code & Absen Manual Darurat | Ya | Ya | Ya |
+| Riwayat Absensi & Jadwal Sholat | Semua pegawai | Semua pegawai | Milik sendiri |
+
+### Aturan Logis & Keamanan yang Diterapkan
+1. **Tanpa Registrasi Publik:** Hanya Admin yang berhak menambahkan akun pegawai baru beserta pas foto profil formal (validasi ketat di sisi server).
+2. **Validasi Akun Aktif Real-Time (`requireLogin()`):** Jika Admin menonaktifkan (`status_aktif = 0`) atau menghapus akun pegawai, sesi pegawai tersebut langsung terputus otomatis pada permintaan berikutnya dan perubahan role langsung tersinkronisasi.
+3. **Anti Self-Approval:** Admin maupun Kepala Desa tidak dapat menyetujui atau menolak pengajuan absen manual milik dirinya sendiri — wajib diverifikasi oleh pejabat verifikator lain.
+4. **Proteksi Admin Terakhir:** Admin tidak bisa menonaktifkan/menghapus akunnya sendiri maupun menurunkan satu-satunya Admin aktif tersisa di sistem.
+5. **Validasi Hari Kerja & Urutan MASUK → PULANG:** Absen QR Code dan Absen Manual Darurat hanya dibuka pada hari kerja aktif (`jadwal_kerja.hari_kerja`), dan pegawai tidak dapat melakukan absen **PULANG** sebelum absen **MASUK** tercatat (atau diajukan untuk manual).
+6. **Integritas Jadwal & Fingerprint:** Pengaturan jadwal memvalidasi `jam_pulang > jam_masuk` dan koordinat GPS valid; import fingerprint hanya memproses pegawai berstatus aktif dan tidak menimpa metode `MANUAL`/`QR_CODE` yang tercatat lebih awal.
+
+---
+
+## 7. Rancangan Rekomendasi Fitur Lanjutan: Absensi Dinas Luar / Perjalanan Dinas (DL)
 
 Untuk operasional nyata **Kantor Desa Neglasari**, fitur **Dinas Luar / Tugas Luar Kota** sangat disarankan sebagai pengembangan tahap berikutnya karena perangkat desa sering bertugas ke Kecamatan Jatiwaras, DPMD/Pemkab Tasikmalaya, Bimtek, atau lapangan.
 
@@ -155,15 +182,13 @@ Untuk operasional nyata **Kantor Desa Neglasari**, fitur **Dinas Luar / Tugas Lu
 
 ---
 
-## 7. Checklist Pengujian Cepat di Localhost (XAMPP)
+## 8. Checklist Pengujian Cepat di Localhost (XAMPP)
 
 1. Jalankan **Apache** dan **MySQL** di XAMPP Control Panel.
 2. Buka `http://localhost/siabdes/pages/login.php`:
    - Cek background foto asli Kantor Desa Neglasari, sambutan Sunda, dan Jam Live WIB.
-3. Buka `http://localhost/siabdes/pages/register.php`:
-   - Coba daftar pegawai baru dengan mengunggah pas foto formal (preview 3x4 tampil otomatis).
-4. Login sebagai **`admin`** (password: `password`):
-   - Cek notifikasi *Wilujeng Sumping*, Hero Dashboard berfoto kantor desa, Jam Live WIB + status Jam Kerja, serta Widget Jadwal Sholat dengan highlight sholat berikutnya.
-5. Klik menu **Jadwal Sholat** (`http://localhost/siabdes/jadwal_sholat.php`):
+3. Login sebagai **`admin`** (password: `password`):
+   - Cek notifikasi *Wilujeng Sumping*, Hero Dashboard berfoto kantor desa, Jam Live WIB + status Jam Kerja, Grafik Tren Kehadiran & Status Hari Ini, serta Widget Jadwal Sholat.
+4. Klik menu **Jadwal Sholat** (`http://localhost/siabdes/jadwal_sholat.php`):
    - Cek tampilan Display Masjid penuh, coba pilih tanggal lain, klik **Refresh dari API Aladhan**, dan coba tab **Edit Fallback Manual (Admin)**.
-6. Buka menu **Data Pegawai** (`pages/pegawai.php`) → klik **Edit** pada salah satu pegawai untuk mengunggah/mengganti pas foto profil formal.
+5. Buka menu **Data Pegawai** (`pages/pegawai.php`) → klik **+ Tambah Pegawai** atau **Edit** untuk menambahkan pegawai baru beserta pas foto profil formal (hanya Admin yang dapat menambah akun pegawai).

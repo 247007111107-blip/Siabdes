@@ -51,16 +51,18 @@ if ($cek->fetch()) {
     redirect('pages/pegawai_tambah.php');
 }
 
-// Unggah pas foto profil formal
-$fotoProfil = null;
-if (!empty($_FILES['foto_profil']) && $_FILES['foto_profil']['error'] !== UPLOAD_ERR_NO_FILE) {
-    $upload = uploadFotoAman($_FILES['foto_profil'], 'profil', 'profil');
-    if (!$upload['ok']) {
-        setFlash('error', 'Gagal mengunggah pas foto profil: ' . $upload['error']);
-        redirect('pages/pegawai_tambah.php');
-    }
-    $fotoProfil = $upload['filename'];
+// Wajib unggah pas foto profil formal (latar biru atau merah)
+if (empty($_FILES['foto_profil']) || $_FILES['foto_profil']['error'] === UPLOAD_ERR_NO_FILE) {
+    setFlash('error', 'Pas foto profil formal (latar biru atau merah) wajib diunggah saat menambahkan pegawai baru.');
+    redirect('pages/pegawai_tambah.php');
 }
+
+$upload = uploadFotoAman($_FILES['foto_profil'], 'profil', 'profil');
+if (!$upload['ok']) {
+    setFlash('error', 'Gagal mengunggah pas foto profil: ' . $upload['error']);
+    redirect('pages/pegawai_tambah.php');
+}
+$fotoProfil = $upload['filename'];
 
 $stmt = $pdo->prepare(
     'INSERT INTO pegawai

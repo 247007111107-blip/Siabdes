@@ -67,14 +67,53 @@ function verifyCsrf(?string $token): bool
 }
 
 /**
- * Cek apakah user sudah login; jika belum, arahkan ke halaman login
+ * Cek apakah user sudah login sekaligus verifikasi status aktif & role terbaru di database
+ * (mencegah akun yang sudah dinonaktifkan/dihapus Admin tetap bisa masuk memakai session lama)
  */
 function requireLogin(): array
 {
-    if (empty($_SESSION['user'])) {
+    if (empty($_SESSION['user']['id'])) {
         setFlash('warning', 'Silakan login terlebih dahulu untuk mengakses SIABDES.');
         redirect('pages/login.php');
     }
+
+    static $verifiedThisRequest = false;
+    global $pdo;
+
+    if (!$verifiedThisRequest && isset($pdo) && $pdo instanceof PDO) {
+        $verifiedThisRequest = true;
+        ensureFotoProfilColumn($pdo);
+        $stmt = $pdo->prepare(
+            'SELECT id, nik, nama, jabatan, sub_jabatan, fingerprint_id, username, role, status_aktif, foto_profil
+             FROM pegawai
+             WHERE id = :id
+             LIMIT 1'
+        );
+        $stmt->execute([':id' => (int)$_SESSION['user']['id']]);
+        $freshUser = $stmt->fetch();
+
+        if (!$freshUser || (int)$freshUser['status_aktif'] !== 1) {
+            $_SESSION = [];
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_regenerate_id(true);
+            }
+            setFlash('error', 'Sesi dihentikan karena akun Anda telah dinonaktifkan atau dihapus oleh Admin Desa.');
+            redirect('pages/login.php');
+        }
+
+        $_SESSION['user'] = [
+            'id'             => (int)$freshUser['id'],
+            'nik'            => $freshUser['nik'],
+            'nama'           => $freshUser['nama'],
+            'jabatan'        => $freshUser['jabatan'],
+            'sub_jabatan'    => $freshUser['sub_jabatan'],
+            'fingerprint_id' => $freshUser['fingerprint_id'],
+            'username'       => $freshUser['username'],
+            'role'           => $freshUser['role'],
+            'foto_profil'    => $freshUser['foto_profil'] ?? null,
+        ];
+    }
+
     return $_SESSION['user'];
 }
 

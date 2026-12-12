@@ -8,8 +8,24 @@ $currentUser = requireLogin();
 $pageTitle   = 'Absen Manual Darurat';
 $activeMenu  = 'absen_manual';
 
-$jadwal  = getJadwalKerja($pdo);
-$hariIni = date('Y-m-d');
+$jadwal         = getJadwalKerja($pdo);
+$hariIni        = date('Y-m-d');
+$isHariKerjaNow = isHariKerja($hariIni, $jadwal);
+
+// Cek status masuk/pulang hari ini agar pilihan form mengikuti alur logis
+$stmtTodayAbs = $pdo->prepare('SELECT jam_masuk, jam_pulang FROM absensi WHERE pegawai_id = :pid AND tanggal = :tgl LIMIT 1');
+$stmtTodayAbs->execute([':pid' => $currentUser['id'], ':tgl' => $hariIni]);
+$todayAbs = $stmtTodayAbs->fetch();
+
+$stmtTodayPend = $pdo->prepare(
+    "SELECT jenis FROM absensi_manual
+     WHERE pegawai_id = :pid AND tanggal = :tgl AND status_approval IN ('MENUNGGU', 'DISETUJUI')"
+);
+$stmtTodayPend->execute([':pid' => $currentUser['id'], ':tgl' => $hariIni]);
+$todayManualJenis = array_column($stmtTodayPend->fetchAll(), 'jenis');
+
+$sudahAtauPendingMasuk  = ($todayAbs && !empty($todayAbs['jam_masuk'])) || in_array('MASUK', $todayManualJenis, true);
+$sudahAtauPendingPulang = ($todayAbs && !empty($todayAbs['jam_pulang'])) || in_array('PULANG', $todayManualJenis, true);
 
 // Ambil riwayat pengajuan manual pegawai ini (10 terbaru)
 $stmtRiwayat = $pdo->prepare(
@@ -48,6 +64,12 @@ require_once __DIR__ . '/layout_header.php';
             <input type="hidden" id="latitude" name="latitude" value="">
             <input type="hidden" id="longitude" name="longitude" value="">
 
+            <?php if (!$isHariKerjaNow): ?>
+                <div class="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+                    <strong>Hari Libur / Di Luar Hari Kerja:</strong> Hari ini bukan hari kerja aktif Kantor Desa Neglasari (<?= e($jadwal['hari_kerja']) ?>). Pengajuan absen manual hanya dibuka pada hari kerja aktif.
+                </div>
+            <?php endif; ?>
+
             <!-- Status GPS Realtime -->
             <div>
                 <div class="flex items-center justify-between mb-1.5">
@@ -67,8 +89,12 @@ require_once __DIR__ . '/layout_header.php';
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 mb-1">Jenis Absensi *</label>
                     <select name="jenis" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
-                        <option value="MASUK">MASUK (Kehadiran Pagi)</option>
-                        <option value="PULANG">PULANG (Kepulangan Sore)</option>
+                        <option value="MASUK" <?= !$sudahAtauPendingMasuk ? 'selected' : '' ?> <?= $sudahAtauPendingMasuk ? 'disabled' : '' ?>>
+                            MASUK (Kehadiran Pagi)<?= $sudahAtauPendingMasuk ? ' — Sudah tercatat/diajukan' : '' ?>
+                        </option>
+                        <option value="PULANG" <?= ($sudahAtauPendingMasuk && !$sudahAtauPendingPulang) ? 'selected' : '' ?> <?= (!$sudahAtauPendingMasuk || $sudahAtauPendingPulang) ? 'disabled' : '' ?>>
+                            PULANG (Kepulangan Sore)<?= !$sudahAtauPendingMasuk ? ' — Wajib absen MASUK dulu' : ($sudahAtauPendingPulang ? ' — Sudah tercatat/diajukan' : '') ?>
+                        </option>
                     </select>
                 </div>
                 <div>

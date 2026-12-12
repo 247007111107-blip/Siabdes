@@ -41,6 +41,13 @@ if ($latRaw === '' || $lonRaw === '' || !is_numeric($latRaw) || !is_numeric($lon
 }
 
 $jadwal = getJadwalKerja($pdo);
+
+// 0. Validasi hari kerja aktif (sesuai pengaturan di pages/jadwal.php)
+if (!isHariKerja($tanggal, $jadwal)) {
+    setFlash('error', 'Hari ini bukan hari kerja aktif Kantor Desa Neglasari (' . $jadwal['hari_kerja'] . '). Pengajuan absen manual hanya dapat dilakukan pada hari kerja.');
+    redirect('pages/absen_manual.php');
+}
+
 $lat    = (float)$latRaw;
 $lon    = (float)$lonRaw;
 $jarak  = hitungJarakMeter($lat, $lon, (float)$jadwal['latitude_kantor'], (float)$jadwal['longitude_kantor']);
@@ -73,13 +80,31 @@ if ($dup = $stmtDup->fetch()) {
     redirect('pages/absen_manual.php');
 }
 
-// Cek apakah sudah tercatat di absensi sah (misal sudah scan fingerprint) untuk jenis yang sama hari ini
+// Cek apakah sudah tercatat di absensi sah (misal sudah scan fingerprint / QR) untuk jenis yang sama hari ini
 $kolomCek = $jenis === 'MASUK' ? 'jam_masuk' : 'jam_pulang';
 $stmtSudah = $pdo->prepare("SELECT id FROM absensi WHERE pegawai_id = :pid AND tanggal = :tgl AND {$kolomCek} IS NOT NULL LIMIT 1");
 $stmtSudah->execute([':pid' => $pegawaiId, ':tgl' => $tanggal]);
 if ($stmtSudah->fetch()) {
     setFlash('error', "Absensi {$jenis} Anda hari ini sudah tercatat sah di sistem.");
     redirect('pages/absen_manual.php');
+}
+
+// Alur logis: Tidak bisa mengajukan PULANG jika belum absen MASUK (sah maupun sedang MENUNGGU ACC hari ini)
+if ($jenis === 'PULANG') {
+    $stmtHasMasuk = $pdo->prepare('SELECT id FROM absensi WHERE pegawai_id = :pid AND tanggal = :tgl AND jam_masuk IS NOT NULL LIMIT 1');
+    $stmtHasMasuk->execute([':pid' => $pegawaiId, ':tgl' => $tanggal]);
+
+    $stmtHasPendingMasuk = $pdo->prepare(
+        "SELECT id FROM absensi_manual
+         WHERE pegawai_id = :pid AND tanggal = :tgl AND jenis = 'MASUK' AND status_approval IN ('MENUNGGU', 'DISETUJUI')
+         LIMIT 1"
+    );
+    $stmtHasPendingMasuk->execute([':pid' => $pegawaiId, ':tgl' => $tanggal]);
+
+    if (!$stmtHasMasuk->fetch() && !$stmtHasPendingMasuk->fetch()) {
+        setFlash('error', 'Anda belum memiliki catatan absen MASUK hari ini. Silakan ajukan/lakukan absen MASUK terlebih dahulu sebelum mengajukan PULANG.');
+        redirect('pages/absen_manual.php');
+    }
 }
 
 // 3. Validasi & upload Foto Selfie (wajib) + Foto Bukti (wajib)

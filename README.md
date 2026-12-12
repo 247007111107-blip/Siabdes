@@ -46,7 +46,7 @@ Buka file `config/fingerprint_config.php`, lalu ubah baris `'active_brand'` sesu
 - **Jam Live WIB Real-Time (`components/jam.php`)**: Sinkron waktu server `Asia/Jakarta` + status live *Jam Kerja Berlangsung / Di Luar Jam Kerja* di Dashboard, Absen, Laporan, Jadwal Sholat, dan Login.
 - **Jadwal Sholat Otomatis + Display Masjid (`jadwal_sholat.php`, `components/jadwal_sholat_widget.php`)**: Terhubung ke API Aladhan (Tasikmalaya, metode Kemenag RI / 20), highlight hitung mundur sholat berikutnya, serta fallback manual Admin saat offline. Lokasi dapat diubah melalui `config/jadwal_sholat_config.php`.
 - **Nuansa Profil Desa Sunda & Foto Kantor Desa**: Sambutan dinamis khas Sunda (*Sampurasun, Wilujeng Sumping — Wilujeng Enjing/Siang/Sonten/Wengi*) dan latar foto asli Kantor Desa Neglasari (`assets/img/kantor_desa_neglasari.jpg`).
-- **Pas Foto Profil Formal Pegawai**: Wajib unggah pas foto latar biru/merah saat registrasi (`pages/register.php`) dan dapat dikelola Admin pada menu Data Pegawai.
+- **Pas Foto Profil Formal Pegawai (Khusus Admin)**: Pendaftaran mandiri dinonaktifkan demi keamanan; hanya Admin Desa yang dapat menambah pegawai baru beserta pas foto formal latar biru/merah melalui menu Data Pegawai (`pages/pegawai_tambah.php`).
 - **Grafik Tren Kehadiran & Status Hari Ini (`components/grafik_kehadiran.php`)**: Grafik area persentase kehadiran 7/14/30 hari terakhir + grafik donut distribusi status hari ini (berbasis SVG siap offline) serta tabel daftar absensi hari ini dengan pencarian dan filter status di Dashboard.
 
 Selengkapnya baca dokumentasi lengkap di **[DOKUMENTASI_FITUR.md](DOKUMENTASI_FITUR.md)**.
