@@ -28,7 +28,7 @@ if ($pegawaiId > 0) {
     $sql .= ' AND a.pegawai_id = :pid';
     $params[':pid'] = $pegawaiId;
 }
-if (in_array($metode, ['FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR'], true)) {
+if (in_array($metode, ['FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR', 'IZIN', 'SAKIT', 'CUTI'], true)) {
     $sql .= ' AND a.metode = :metode';
     $params[':metode'] = $metode;
 }
@@ -57,7 +57,8 @@ require_once __DIR__ . '/layout_header.php';
                 <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">FINGERPRINT</span>
                 <span class="inline-block px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-semibold ml-1">QR_CODE</span>
                 <span class="inline-block px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-semibold ml-1">DINAS LUAR</span>
-                <span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold ml-1">MANUAL (Disetujui)</span>
+                <span class="inline-block px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 font-semibold ml-1">IZIN/SAKIT/CUTI</span>
+                <span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold ml-1">MANUAL</span>
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -69,9 +70,13 @@ require_once __DIR__ . '/layout_header.php';
                class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
                 + Dinas Luar
             </a>
+            <a href="<?= e(url('pages/izin_cuti.php')) ?>"
+               class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm transition">
+                + Izin / Cuti
+            </a>
             <a href="<?= e(url('pages/absen_manual.php')) ?>"
                class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
-                + Ajukan Absen Manual Darurat
+                + Manual Darurat
             </a>
         </div>
     </div>
@@ -106,6 +111,9 @@ require_once __DIR__ . '/layout_header.php';
                 <option value="FINGERPRINT" <?= $metode === 'FINGERPRINT' ? 'selected' : '' ?>>FINGERPRINT</option>
                 <option value="QR_CODE" <?= $metode === 'QR_CODE' ? 'selected' : '' ?>>QR_CODE</option>
                 <option value="DINAS_LUAR" <?= $metode === 'DINAS_LUAR' ? 'selected' : '' ?>>DINAS LUAR</option>
+                <option value="IZIN" <?= $metode === 'IZIN' ? 'selected' : '' ?>>IZIN</option>
+                <option value="SAKIT" <?= $metode === 'SAKIT' ? 'selected' : '' ?>>SAKIT</option>
+                <option value="CUTI" <?= $metode === 'CUTI' ? 'selected' : '' ?>>CUTI</option>
                 <option value="MANUAL" <?= $metode === 'MANUAL' ? 'selected' : '' ?>>MANUAL</option>
             </select>
         </div>
@@ -160,6 +168,10 @@ require_once __DIR__ . '/layout_header.php';
                                 <?php if ($row['status_kehadiran'] === 'TERLAMBAT'): ?>
                                     <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">
                                         Terlambat (+<?= (int)$row['menit_terlambat'] ?> mnt)
+                                    </span>
+                                <?php elseif (in_array($row['status_kehadiran'], ['IZIN', 'SAKIT', 'CUTI'], true)): ?>
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-800">
+                                        <?= e($row['status_kehadiran']) ?>
                                     </span>
                                 <?php else: ?>
                                     <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">

@@ -15,15 +15,15 @@ if (!array_key_exists('foto_profil', $currentUser)) {
     $_SESSION['user']['foto_profil'] = $currentUser['foto_profil'];
 }
 
-// Hitung pengajuan manual & dinas luar pending untuk badge notifikasi Admin & Kepala Desa
+// Hitung pengajuan pending untuk badge notifikasi Admin & Kepala Desa
 $pendingManualCount = 0;
 $pendingDinasCount  = 0;
+$pendingIzinCount   = 0;
 if (in_array($currentUser['role'], ['admin', 'kepala_desa'], true)) {
-    ensureDinasLuarSchema($pdo);
-    $stmtPending = $pdo->query("SELECT COUNT(*) FROM absensi_manual WHERE status_approval = 'MENUNGGU'");
-    $pendingManualCount = (int)$stmtPending->fetchColumn();
-    $stmtPendingDl = $pdo->query("SELECT COUNT(*) FROM dinas_luar WHERE status_approval = 'MENUNGGU'");
-    $pendingDinasCount = (int)$stmtPendingDl->fetchColumn();
+    ensureExtendedSchema($pdo);
+    $pendingManualCount = (int)$pdo->query("SELECT COUNT(*) FROM absensi_manual WHERE status_approval = 'MENUNGGU'")->fetchColumn();
+    $pendingDinasCount  = (int)$pdo->query("SELECT COUNT(*) FROM dinas_luar WHERE status_approval = 'MENUNGGU'")->fetchColumn();
+    $pendingIzinCount   = (int)$pdo->query("SELECT COUNT(*) FROM izin_cuti WHERE status_approval = 'MENUNGGU'")->fetchColumn();
 }
 
 $flash = getFlash();
@@ -86,6 +86,13 @@ $flash = getFlash();
                 <span>Dinas Luar / Tugas Luar</span>
                 <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-400 text-indigo-950 font-bold">DL</span>
             </a>
+            <a href="<?= e(url('pages/izin_cuti.php')) ?>" class="<?= $navClass('izin_cuti') ?>">
+                <span>Izin, Sakit &amp; Cuti</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-400 text-teal-950 font-bold">IC</span>
+            </a>
+            <a href="<?= e(url('pages/hari_libur.php')) ?>" class="<?= $navClass('hari_libur') ?>">
+                <span>Kalender Hari Libur</span>
+            </a>
 
             <?php if (in_array($currentUser['role'], ['admin', 'kepala_desa'], true)): ?>
                 <a href="<?= e(url('pages/qr_display.php')) ?>" class="<?= $navClass('qr_display') ?>">
@@ -101,6 +108,12 @@ $flash = getFlash();
                     <span>Verifikasi Dinas Luar</span>
                     <?php if ($pendingDinasCount > 0): ?>
                         <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500 text-white font-bold"><?= $pendingDinasCount ?></span>
+                    <?php endif; ?>
+                </a>
+                <a href="<?= e(url('pages/izin_cuti_approve.php')) ?>" class="<?= $navClass('izin_approve') ?>">
+                    <span>Verifikasi Izin &amp; Cuti</span>
+                    <?php if ($pendingIzinCount > 0): ?>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-teal-500 text-white font-bold"><?= $pendingIzinCount ?></span>
                     <?php endif; ?>
                 </a>
             <?php endif; ?>
@@ -124,18 +137,26 @@ $flash = getFlash();
                 <a href="<?= e(url('laporan/laporan.php')) ?>" class="<?= $navClass('laporan') ?>">
                     <span>Laporan &amp; Export</span>
                 </a>
+                <a href="<?= e(url('pages/audit_log.php')) ?>" class="<?= $navClass('audit_log') ?>">
+                    <span>Audit Log Aktivitas</span>
+                </a>
             <?php endif; ?>
+
+            <div class="pt-3 pb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Akun Saya</div>
+            <a href="<?= e(url('pages/profil.php')) ?>" class="<?= $navClass('profil') ?>">
+                <span>Profil &amp; Ganti Password</span>
+            </a>
         </nav>
 
         <div class="mx-3 mt-3 mb-5 p-3.5 rounded-xl border border-emerald-800/80 bg-emerald-900/40">
-            <div class="flex items-center gap-3 mb-3">
+            <a href="<?= e(url('pages/profil.php')) ?>" class="flex items-center gap-3 mb-3 hover:opacity-90 transition">
                 <?= renderAvatarProfil($currentUser['foto_profil'] ?? null, $currentUser['nama'], 'h-10 w-10', 'text-xs') ?>
                 <div class="min-w-0">
                     <div class="text-[11px] text-emerald-300 truncate"><?= e(labelRole($currentUser['role'])) ?></div>
                     <div class="text-sm font-semibold text-white truncate"><?= e($currentUser['nama']) ?></div>
                     <div class="text-[11px] text-emerald-400 truncate"><?= e($currentUser['jabatan']) ?></div>
                 </div>
-            </div>
+            </a>
             <a href="<?= e(url('pages/logout.php')) ?>" class="block text-center text-xs font-semibold py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition">
                 Keluar (Logout)
             </a>

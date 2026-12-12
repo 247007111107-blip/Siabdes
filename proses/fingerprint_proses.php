@@ -148,6 +148,10 @@ foreach ($grouped as $pegawaiId => $dates) {
                 ':ket'     => 'Import Fingerprint (' . strtoupper($brandKey) . ')',
             ]);
         } else {
+            // Jangan menimpa status khusus yang sudah disetujui (DINAS_LUAR, IZIN, SAKIT, CUTI)
+            if (in_array($existing['metode'], ['DINAS_LUAR', 'IZIN', 'SAKIT', 'CUTI'], true)) {
+                continue;
+            }
             // Jangan menimpa metode MANUAL/QR_CODE jika jam masuk sebelumnya sudah lebih awal/sama
             $fpMasukDipakai = empty($existing['jam_masuk']) || ($jamMasuk < $existing['jam_masuk']);
             $finalMasuk     = $fpMasukDipakai ? $jamMasuk : $existing['jam_masuk'];
@@ -190,6 +194,8 @@ $stmtLog->execute([
     ':fail'  => $gagal,
     ':uid'   => $currentUser['id'],
 ]);
+
+catatAudit($pdo, $currentUser, 'IMPORT_FINGERPRINT', $fileName, "Merk: {$brandKey}, Berhasil: {$berhasil}, Dilewati: {$gagal}");
 
 setFlash(
     'success',

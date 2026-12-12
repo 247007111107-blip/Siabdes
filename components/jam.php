@@ -58,7 +58,8 @@ $jamPulangParts   = explode(':', $jamPulangStr);
 $jamMasukMenit    = ((int)($jamMasukParts[0] ?? 8) * 60) + (int)($jamMasukParts[1] ?? 0);
 $jamPulangMenit   = ((int)($jamPulangParts[0] ?? 16) * 60) + (int)($jamPulangParts[1] ?? 0);
 
-$jamIsHariKerja   = in_array($jamHariIniIndo, $jamHariKerjaList, true);
+$jamLiburToday    = (isset($pdo) && function_exists('getHariLiburInfo')) ? getHariLiburInfo(date('Y-m-d', $jamServerNowTs), $pdo) : null;
+$jamIsHariKerja   = in_array($jamHariIniIndo, $jamHariKerjaList, true) && $jamLiburToday === null;
 $jamIsBerlangsung = $jamIsHariKerja && ($jamMenitSekarang >= $jamMasukMenit) && ($jamMenitSekarang <= $jamPulangMenit);
 
 // Mode tampilan opsional sebelum include: 'card' (default) atau 'compact' (cocok untuk Login / header sempit)
@@ -72,7 +73,7 @@ $jamConfigAttr = $jamEsc(json_encode([
     'serverMs'    => $jamServerNowMs,
     'jamMasuk'    => $jamMasukStr,
     'jamPulang'   => $jamPulangStr,
-    'hariKerja'   => $jamHariKerjaList,
+    'hariKerja'   => $jamLiburToday ? [] : $jamHariKerjaList,
 ], JSON_UNESCAPED_UNICODE));
 ?>
 

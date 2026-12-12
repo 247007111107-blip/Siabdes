@@ -48,5 +48,8 @@ Buka file `config/fingerprint_config.php`, lalu ubah baris `'active_brand'` sesu
 - **Nuansa Profil Desa Sunda & Foto Kantor Desa**: Sambutan dinamis khas Sunda (*Sampurasun, Wilujeng Sumping — Wilujeng Enjing/Siang/Sonten/Wengi*) dan latar foto asli Kantor Desa Neglasari (`assets/img/kantor_desa_neglasari.jpg`).
 - **Pas Foto Profil Formal Pegawai (Khusus Admin)**: Pendaftaran mandiri dinonaktifkan demi keamanan; hanya Admin Desa yang dapat menambah pegawai baru beserta pas foto formal latar biru/merah melalui menu Data Pegawai (`pages/pegawai_tambah.php`).
 - **Grafik Tren Kehadiran & Status Hari Ini (`components/grafik_kehadiran.php`)**: Grafik area persentase kehadiran 7/14/30 hari terakhir + grafik donut distribusi status hari ini (berbasis SVG siap offline) serta tabel daftar absensi hari ini dengan pencarian dan filter status di Dashboard.
+- **Absensi QR Code Dinamis & Dinas Luar (`pages/qr_display.php`, `pages/qr_absen.php`, `pages/dinas_luar.php`)**: QR dinamis kantor (refresh 30 detik, opsi wajib GPS) dan pengajuan perjalanan dinas luar kota (bebas radius kantor, tetap rekam GPS + SPT + foto kegiatan).
+- **Izin/Sakit/Cuti, Kalender Hari Libur, & Rekap Bulanan (`pages/izin_cuti.php`, `pages/hari_libur.php`, `laporan/laporan.php`)**: Pengajuan izin/cuti terverifikasi, pengecualian hari libur nasional/desa, dan rekap disiplin bulanan per pegawai (Web, Excel, PDF).
+- **Profil Mandiri, Rate Limit Login, Audit Log, & Proteksi Upload (`pages/profil.php`, `pages/audit_log.php`, `proses/lihat_file.php`)**: Ganti password mandiri, kunci sementara 5 menit setelah 5x salah password, pencatatan aktivitas admin/verifikator, serta proxy file terautentikasi.
 
 Selengkapnya baca dokumentasi lengkap di **[DOKUMENTASI_FITUR.md](DOKUMENTASI_FITUR.md)**.

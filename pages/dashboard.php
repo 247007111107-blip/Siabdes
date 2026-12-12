@@ -11,12 +11,13 @@ $isAdminOrKades = in_array($currentUser['role'], ['admin', 'kepala_desa'], true)
 
 $hariIni     = date('Y-m-d');
 $jadwal      = getJadwalKerja($pdo);
+$liburToday  = getHariLiburInfo($hariIni, $pdo);
 $sunda       = sapaanSunda();
 $bgKantorUrl = url('assets/img/kantor_desa_neglasari.jpg');
 
 if ($isAdminOrKades) {
     ensureFotoProfilColumn($pdo);
-    ensureDinasLuarSchema($pdo);
+    ensureExtendedSchema($pdo);
 
     $totalPegawai = (int)$pdo->query('SELECT COUNT(*) FROM pegawai WHERE status_aktif = 1')->fetchColumn();
 
@@ -74,6 +75,16 @@ if ($isAdminOrKades) {
          LIMIT 5"
     )->fetchAll();
 
+    $pendingIzin = (int)$pdo->query("SELECT COUNT(*) FROM izin_cuti WHERE status_approval = 'MENUNGGU'")->fetchColumn();
+    $listPendingIzin = $pdo->query(
+        "SELECT ic.id, ic.jenis, ic.tanggal_mulai, ic.tanggal_selesai, p.nama, p.jabatan, p.foto_profil
+         FROM izin_cuti ic
+         JOIN pegawai p ON p.id = ic.pegawai_id
+         WHERE ic.status_approval = 'MENUNGGU'
+         ORDER BY ic.created_at DESC
+         LIMIT 5"
+    )->fetchAll();
+
     // Daftar seluruh pegawai aktif beserta status kehadirannya hari ini (Tepat waktu, Terlambat, Pending Manual, Belum hadir)
     $stmtDaftarToday = $pdo->prepare(
         "SELECT p.id, p.nama, p.jabatan, p.sub_jabatan, p.foto_profil,
@@ -103,9 +114,12 @@ if ($isAdminOrKades) {
     $bulanIni = date('Y-m') . '%';
     $stmtMyMonth = $pdo->prepare(
         'SELECT
-            COUNT(*) AS total_hadir,
+            SUM(CASE WHEN status_kehadiran IN ("TEPAT_WAKTU", "TERLAMBAT") THEN 1 ELSE 0 END) AS total_hadir,
             SUM(CASE WHEN status_kehadiran = "TERLAMBAT" THEN 1 ELSE 0 END) AS total_telat,
-            SUM(CASE WHEN metode = "MANUAL" THEN 1 ELSE 0 END) AS total_manual
+            SUM(CASE WHEN metode = "QR_CODE" THEN 1 ELSE 0 END) AS total_qr,
+            SUM(CASE WHEN metode = "DINAS_LUAR" THEN 1 ELSE 0 END) AS total_dl,
+            SUM(CASE WHEN metode = "MANUAL" THEN 1 ELSE 0 END) AS total_manual,
+            SUM(CASE WHEN status_kehadiran IN ("IZIN", "SAKIT", "CUTI") THEN 1 ELSE 0 END) AS total_izin
          FROM absensi
          WHERE pegawai_id = :pid AND tanggal LIKE :bln'
     );
@@ -115,6 +129,14 @@ if ($isAdminOrKades) {
     $stmtMyPending = $pdo->prepare("SELECT COUNT(*) FROM absensi_manual WHERE pegawai_id = :pid AND status_approval = 'MENUNGGU'");
     $stmtMyPending->execute([':pid' => $currentUser['id']]);
     $myPendingCount = (int)$stmtMyPending->fetchColumn();
+
+    $stmtMyPendingDl = $pdo->prepare("SELECT COUNT(*) FROM dinas_luar WHERE pegawai_id = :pid AND status_approval = 'MENUNGGU'");
+    $stmtMyPendingDl->execute([':pid' => $currentUser['id']]);
+    $myPendingDlCount = (int)$stmtMyPendingDl->fetchColumn();
+
+    $stmtMyPendingIc = $pdo->prepare("SELECT COUNT(*) FROM izin_cuti WHERE pegawai_id = :pid AND status_approval = 'MENUNGGU'");
+    $stmtMyPendingIc->execute([':pid' => $currentUser['id']]);
+    $myPendingIcCount = (int)$stmtMyPendingIc->fetchColumn();
 }
 
 require_once __DIR__ . '/layout_header.php';
@@ -167,6 +189,10 @@ require_once __DIR__ . '/layout_header.php';
                class="px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-extrabold shadow transition">
                 Dinas Luar
             </a>
+            <a href="<?= e(url('pages/izin_cuti.php')) ?>"
+               class="px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-white text-xs font-extrabold shadow transition">
+                Izin / Cuti
+            </a>
             <?php if ($isAdminOrKades): ?>
                 <a href="<?= e(url('pages/qr_display.php')) ?>"
                    class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white border border-white/25 text-xs font-semibold transition">
@@ -184,6 +210,15 @@ require_once __DIR__ . '/layout_header.php';
 </div>
 
 <!-- Jam Live WIB & Widget Jadwal Sholat (Komponen Terpisah) -->
+<?php if ($liburToday): ?>
+    <div class="mb-4 px-5 py-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2">
+        <div>
+            <strong>Hari Libur Terdaftar:</strong> <?= e($liburToday['keterangan']) ?>
+            <span class="text-rose-700">(<?= e(str_replace('_', ' ', $liburToday['jenis'])) ?>)</span>
+        </div>
+        <a href="<?= e(url('pages/hari_libur.php')) ?>" class="font-bold text-rose-700 hover:underline text-xs">Lihat Kalender Libur &rarr;</a>
+    </div>
+<?php endif; ?>
 <?php include __DIR__ . '/../components/jam.php'; ?>
 <?php include __DIR__ . '/../components/jadwal_sholat_widget.php'; ?>
 
@@ -242,6 +277,7 @@ require_once __DIR__ . '/layout_header.php';
             <div class="text-xs text-slate-500 mt-1">
                 <strong class="text-blue-600"><?= $pendingManual ?> manual</strong> &bull;
                 <strong class="text-indigo-600"><?= $pendingDinas ?> dinas luar</strong> &bull;
+                <strong class="text-teal-600"><?= $pendingIzin ?> izin/cuti</strong> &bull;
                 <?= $belumHadirHariIni ?> belum hadir
             </div>
         </a>
@@ -312,6 +348,38 @@ require_once __DIR__ . '/layout_header.php';
         </div>
     <?php endif; ?>
 
+    <?php if (!empty($listPendingIzin)): ?>
+        <!-- Panel Ringkas: Pengajuan Izin / Sakit / Cuti Menunggu Verifikasi -->
+        <div class="mb-6 bg-teal-50/70 rounded-2xl border border-teal-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-teal-200/80 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="h-2.5 w-2.5 rounded-full bg-teal-500 animate-pulse"></span>
+                    <h4 class="text-sm font-bold text-teal-950">Menunggu Verifikasi Izin &amp; Cuti (<?= count($listPendingIzin) ?>)</h4>
+                </div>
+                <a href="<?= e(url('pages/izin_cuti_approve.php?status=MENUNGGU')) ?>" class="text-xs font-bold text-teal-800 hover:underline">Lihat Semua &rarr;</a>
+            </div>
+            <div class="divide-y divide-teal-200/60">
+                <?php foreach ($listPendingIzin as $ic): ?>
+                    <div class="px-5 py-3 flex items-center justify-between gap-3 text-xs bg-white/70">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <?= renderAvatarProfil($ic['foto_profil'] ?? null, $ic['nama'], 'h-9 w-9', 'text-[11px]') ?>
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 truncate"><?= e($ic['nama']) ?> <span class="font-normal text-slate-500">(<?= e($ic['jabatan']) ?>)</span></div>
+                                <div class="text-teal-800 font-medium mt-0.5 truncate">
+                                    <?= e($ic['jenis']) ?> &bull; <?= e(formatTanggalIndo($ic['tanggal_mulai'])) ?>
+                                </div>
+                            </div>
+                        </div>
+                        <a href="<?= e(url('pages/izin_cuti_approve.php?status=MENUNGGU')) ?>"
+                           class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold shrink-0 transition">
+                            Verifikasi
+                        </a>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    <?php endif; ?>
+
     <!-- Daftar Absensi Hari Ini (Lengkap dengan Pencarian, Filter Status, & Ekspor) -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -329,6 +397,7 @@ require_once __DIR__ . '/layout_header.php';
                     <option value="">Semua status</option>
                     <option value="TEPAT_WAKTU">Tepat waktu</option>
                     <option value="TERLAMBAT">Terlambat</option>
+                    <option value="IZIN_CUTI">Izin / Sakit / Cuti</option>
                     <option value="PENDING">Pending Manual</option>
                     <option value="BELUM">Belum hadir</option>
                 </select>
@@ -364,6 +433,11 @@ require_once __DIR__ . '/layout_header.php';
                             $stLabel = 'Terlambat (+' . (int)$row['menit_terlambat'] . 'm)';
                             $stBadge = 'bg-amber-50 text-amber-800 border-amber-200';
                             $stDot   = 'bg-amber-500';
+                        } elseif (in_array($row['status_kehadiran'], ['IZIN', 'SAKIT', 'CUTI'], true)) {
+                            $stKey   = 'IZIN_CUTI';
+                            $stLabel = $row['status_kehadiran'];
+                            $stBadge = 'bg-teal-50 text-teal-800 border-teal-200';
+                            $stDot   = 'bg-teal-500';
                         } elseif ((int)$row['has_pending'] > 0) {
                             $stKey   = 'PENDING';
                             $stLabel = 'Pending Manual';
@@ -477,13 +551,20 @@ require_once __DIR__ . '/layout_header.php';
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
             <div class="text-xs font-semibold text-slate-500">Kehadiran Bulan Ini</div>
             <div class="text-3xl font-extrabold text-emerald-700 mt-2"><?= (int)($myStats['total_hadir'] ?? 0) ?></div>
-            <div class="text-xs text-slate-500 mt-1">Manual: <?= (int)($myStats['total_manual'] ?? 0) ?> &bull; Telat: <?= (int)($myStats['total_telat'] ?? 0) ?></div>
+            <div class="text-xs text-slate-500 mt-1">
+                QR: <?= (int)($myStats['total_qr'] ?? 0) ?> &bull;
+                DL: <?= (int)($myStats['total_dl'] ?? 0) ?> &bull;
+                Izin/Cuti: <?= (int)($myStats['total_izin'] ?? 0) ?> &bull;
+                Telat: <?= (int)($myStats['total_telat'] ?? 0) ?>
+            </div>
         </div>
 
         <div class="bg-white rounded-2xl p-5 border border-amber-200 shadow-sm">
-            <div class="text-xs font-semibold text-amber-800">Manual Menunggu ACC</div>
-            <div class="text-3xl font-extrabold text-amber-600 mt-2"><?= $myPendingCount ?></div>
-            <a href="<?= e(url('pages/absen_manual.php')) ?>" class="text-xs text-emerald-700 font-semibold hover:underline mt-1 inline-block">Lihat status &rarr;</a>
+            <div class="text-xs font-semibold text-amber-800">Pengajuan Menunggu ACC</div>
+            <div class="text-3xl font-extrabold text-amber-600 mt-2"><?= $myPendingCount + $myPendingDlCount + $myPendingIcCount ?></div>
+            <div class="text-[11px] text-slate-500 mt-1">
+                Manual: <?= $myPendingCount ?> &bull; DL: <?= $myPendingDlCount ?> &bull; Izin/Cuti: <?= $myPendingIcCount ?>
+            </div>
         </div>
     </div>
 

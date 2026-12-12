@@ -38,5 +38,6 @@ if ($target && $target['role'] === 'admin' && (int)$target['status_aktif'] === 1
 $stmt = $pdo->prepare('DELETE FROM pegawai WHERE id = :id');
 $stmt->execute([':id' => $id]);
 
+catatAudit($pdo, $currentUser, 'HAPUS_PEGAWAI', "ID {$id}", 'Menghapus akun pegawai dari sistem');
 setFlash('success', 'Data pegawai berhasil dihapus dari sistem.');
 redirect('pages/pegawai.php');

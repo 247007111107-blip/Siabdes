@@ -190,9 +190,32 @@ function hitungStatusKehadiran(string $waktuMasuk, array $jadwal): array
 }
 
 /**
- * Mengecek apakah tanggal tertentu termasuk Hari Kerja yang diset di jadwal_kerja
+ * Mengambil info hari libur nasional/desa jika tanggal terdaftar di tabel hari_libur
  */
-function isHariKerja(string $tanggal, array $jadwal): bool
+function getHariLiburInfo(string $tanggal, ?PDO $pdo = null): ?array
+{
+    static $cache = null;
+    if ($cache === null) {
+        $cache = [];
+        global $pdo;
+        $db = func_num_args() >= 2 && func_get_arg(1) instanceof PDO ? func_get_arg(1) : ($pdo ?? null);
+        if ($db instanceof PDO) {
+            try {
+                foreach ($db->query('SELECT tanggal, keterangan, jenis FROM hari_libur')->fetchAll() as $row) {
+                    $cache[$row['tanggal']] = $row;
+                }
+            } catch (Throwable $e) {
+                // Tabel belum dibuat atau query gagal
+            }
+        }
+    }
+    return $cache[$tanggal] ?? null;
+}
+
+/**
+ * Mengecek apakah tanggal tertentu termasuk Hari Kerja yang diset di jadwal_kerja dan bukan Hari Libur
+ */
+function isHariKerja(string $tanggal, array $jadwal, ?PDO $pdo = null): bool
 {
     $mapHari = [
         'Mon' => 'Senin',
@@ -206,7 +229,10 @@ function isHariKerja(string $tanggal, array $jadwal): bool
     $hariInggris = date('D', strtotime($tanggal));
     $hariIndo    = $mapHari[$hariInggris] ?? '';
     $daftarHari  = array_map('trim', explode(',', (string)$jadwal['hari_kerja']));
-    return in_array($hariIndo, $daftarHari, true);
+    if (!in_array($hariIndo, $daftarHari, true)) {
+        return false;
+    }
+    return getHariLiburInfo($tanggal, $pdo) === null;
 }
 
 /**
@@ -367,19 +393,27 @@ function sapaanSunda(?int $ts = null): array
 }
 
 /**
- * Mengembalikan URL foto profil pegawai jika file ada di assets/uploads/profil/
+ * Mengembalikan URL file upload terproteksi melalui proses/lihat_file.php
  */
-function urlFotoProfil(?string $filename): ?string
+function urlUploadTerproteksi(string $folder, ?string $filename): ?string
 {
     if (empty($filename)) {
         return null;
     }
     $safe = basename($filename);
-    $full = ROOT_PATH . '/assets/uploads/profil/' . $safe;
+    $full = ROOT_PATH . '/assets/uploads/' . trim($folder, '/') . '/' . $safe;
     if (!is_file($full)) {
         return null;
     }
-    return url('assets/uploads/profil/' . rawurlencode($safe));
+    return url('proses/lihat_file.php?folder=' . rawurlencode($folder) . '&file=' . rawurlencode($safe));
+}
+
+/**
+ * Mengembalikan URL foto profil pegawai jika file ada di assets/uploads/profil/
+ */
+function urlFotoProfil(?string $filename): ?string
+{
+    return urlUploadTerproteksi('profil', $filename);
 }
 
 /**
@@ -422,11 +456,16 @@ function ensureQrSchema(PDO $pdo): void
 
     try {
         $colMetode = $pdo->query("SHOW COLUMNS FROM absensi LIKE 'metode'")->fetch();
-        if ($colMetode && (stripos((string)$colMetode['Type'], 'QR_CODE') === false || stripos((string)$colMetode['Type'], 'DINAS_LUAR') === false)) {
+        if ($colMetode && (
+            stripos((string)$colMetode['Type'], 'QR_CODE') === false ||
+            stripos((string)$colMetode['Type'], 'DINAS_LUAR') === false ||
+            stripos((string)$colMetode['Type'], 'IZIN') === false
+        )) {
             $pdo->exec(
                 "ALTER TABLE absensi
-                 MODIFY COLUMN metode ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR') NOT NULL DEFAULT 'FINGERPRINT',
-                 MODIFY COLUMN metode_pulang ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR') DEFAULT NULL"
+                 MODIFY COLUMN metode ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR', 'IZIN', 'SAKIT', 'CUTI') NOT NULL DEFAULT 'FINGERPRINT',
+                 MODIFY COLUMN metode_pulang ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR', 'IZIN', 'SAKIT', 'CUTI') DEFAULT NULL,
+                 MODIFY COLUMN status_kehadiran ENUM('TEPAT_WAKTU', 'TERLAMBAT', 'TIDAK_HADIR', 'IZIN', 'SAKIT', 'CUTI') NOT NULL DEFAULT 'TEPAT_WAKTU'"
             );
         }
 
@@ -487,8 +526,127 @@ function infoMetodeAbsensi(string $metode): array
             'printClass' => 'bg-indigo-100 text-indigo-900',
             'excelClass' => 'dl',
         ],
+        'IZIN' => [
+            'label'      => 'IZIN',
+            'badgeClass' => 'bg-teal-100 text-teal-800 border-teal-300',
+            'rowClass'   => 'bg-teal-50/40 hover:bg-teal-50',
+            'printClass' => 'bg-teal-100 text-teal-900',
+            'excelClass' => 'iz',
+        ],
+        'SAKIT' => [
+            'label'      => 'SAKIT',
+            'badgeClass' => 'bg-purple-100 text-purple-800 border-purple-300',
+            'rowClass'   => 'bg-purple-50/40 hover:bg-purple-50',
+            'printClass' => 'bg-purple-100 text-purple-900',
+            'excelClass' => 'sk',
+        ],
+        'CUTI' => [
+            'label'      => 'CUTI',
+            'badgeClass' => 'bg-slate-200 text-slate-800 border-slate-300',
+            'rowClass'   => 'bg-slate-50 hover:bg-slate-100',
+            'printClass' => 'bg-slate-200 text-slate-900',
+            'excelClass' => 'ct',
+        ],
     ];
     return $map[$metode] ?? $map['FINGERPRINT'];
+}
+
+/**
+ * Memastikan tabel lanjutan (izin_cuti, hari_libur, login_attempts, audit_log) tersedia
+ */
+function ensureExtendedSchema(PDO $pdo): void
+{
+    static $checked = false;
+    if ($checked) {
+        return;
+    }
+    $checked = true;
+
+    ensureDinasLuarSchema($pdo);
+    try {
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS izin_cuti (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                pegawai_id INT NOT NULL,
+                jenis ENUM('IZIN', 'SAKIT', 'CUTI') NOT NULL,
+                tanggal_mulai DATE NOT NULL,
+                tanggal_selesai DATE NOT NULL,
+                alasan TEXT NOT NULL,
+                lampiran VARCHAR(255) DEFAULT NULL,
+                status_approval ENUM('MENUNGGU', 'DISETUJUI', 'DITOLAK') NOT NULL DEFAULT 'MENUNGGU',
+                approved_by INT DEFAULT NULL,
+                catatan_approval TEXT DEFAULT NULL,
+                approved_at DATETIME DEFAULT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_ic_status (status_approval),
+                KEY idx_ic_tanggal (tanggal_mulai, tanggal_selesai),
+                CONSTRAINT fk_ic_pegawai FOREIGN KEY (pegawai_id) REFERENCES pegawai(id) ON DELETE CASCADE,
+                CONSTRAINT fk_ic_approver FOREIGN KEY (approved_by) REFERENCES pegawai(id) ON DELETE SET NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS hari_libur (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                tanggal DATE NOT NULL UNIQUE,
+                keterangan VARCHAR(150) NOT NULL,
+                jenis ENUM('NASIONAL', 'CUTI_BERSAMA', 'DESA') NOT NULL DEFAULT 'NASIONAL',
+                created_by INT DEFAULT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT fk_libur_creator FOREIGN KEY (created_by) REFERENCES pegawai(id) ON DELETE SET NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS login_attempts (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                identifier VARCHAR(100) NOT NULL,
+                ip_address VARCHAR(45) NOT NULL,
+                failed_count INT NOT NULL DEFAULT 0,
+                last_failed_at DATETIME DEFAULT NULL,
+                locked_until DATETIME DEFAULT NULL,
+                UNIQUE KEY uniq_login_attempt (identifier, ip_address)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS audit_log (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT DEFAULT NULL,
+                user_nama VARCHAR(100) NOT NULL,
+                aksi VARCHAR(80) NOT NULL,
+                target VARCHAR(120) DEFAULT NULL,
+                detail TEXT DEFAULT NULL,
+                ip_address VARCHAR(45) DEFAULT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                KEY idx_audit_created (created_at),
+                KEY idx_audit_aksi (aksi)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+    } catch (Throwable $e) {
+        // Abaikan jika user DB tidak memiliki hak CREATE
+    }
+}
+
+/**
+ * Mencatat aktivitas penting ke tabel audit_log
+ */
+function catatAudit(PDO $pdo, ?array $user, string $aksi, ?string $target = null, ?string $detail = null): void
+{
+    try {
+        ensureExtendedSchema($pdo);
+        $stmt = $pdo->prepare(
+            'INSERT INTO audit_log (user_id, user_nama, aksi, target, detail, ip_address)
+             VALUES (:uid, :unama, :aksi, :target, :detail, :ip)'
+        );
+        $stmt->execute([
+            ':uid'    => $user['id'] ?? null,
+            ':unama'  => $user['nama'] ?? 'Sistem / Tamu',
+            ':aksi'   => $aksi,
+            ':target' => $target,
+            ':detail' => $detail,
+            ':ip'     => $_SERVER['REMOTE_ADDR'] ?? null,
+        ]);
+    } catch (Throwable $e) {
+        // Logging tidak boleh menggagalkan transaksi utama
+    }
 }
 
 /**

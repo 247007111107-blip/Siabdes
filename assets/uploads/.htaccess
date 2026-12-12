@@ -1,0 +1,8 @@
+# Blokir akses langsung ke file sensitif pegawai (selfie, bukti, SPT, surat izin)
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

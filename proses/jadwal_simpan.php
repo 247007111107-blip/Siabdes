@@ -85,5 +85,6 @@ $stmt->execute([
     ':id'        => $id,
 ]);
 
+catatAudit($pdo, $currentUser, 'UBAH_JADWAL', $namaJadwal, "Jam: {$jamMasukSql}-{$jamPulangSql}, Radius: {$radiusMeter}m, QR GPS: {$qrWajibGps}");
 setFlash('success', 'Pengaturan jadwal kerja & radius GPS Kantor Desa Neglasari berhasil disimpan.');
 redirect('pages/jadwal.php');

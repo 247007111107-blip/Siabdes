@@ -131,5 +131,6 @@ if ($newFotoProfil !== null && isset($_SESSION['user']['id']) && (int)$_SESSION[
     $_SESSION['user']['foto_profil'] = $newFotoProfil;
 }
 
+catatAudit($pdo, $currentUser, 'EDIT_PEGAWAI', $nama, "ID: {$id}, Role: {$role}, Status Aktif: {$statusAktif}");
 setFlash('success', 'Data pegawai "' . $nama . '" berhasil diperbarui.');
 redirect('pages/pegawai.php');

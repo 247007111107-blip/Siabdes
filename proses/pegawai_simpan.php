@@ -4,7 +4,7 @@
 require_once __DIR__ . '/../config/koneksi.php';
 require_once __DIR__ . '/../config/function.php';
 
-requireRole(['admin']);
+$currentUser = requireRole(['admin']);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrf($_POST['csrf_token'] ?? '')) {
     setFlash('error', 'Permintaan tidak valid.');
@@ -85,5 +85,6 @@ $stmt->execute([
     ':foto_profil' => $fotoProfil,
 ]);
 
+catatAudit($pdo, $currentUser, 'TAMBAH_PEGAWAI', $nama, "NIK: {$nik}, Role: {$role}, Jabatan: {$jabatan}");
 setFlash('success', 'Data pegawai "' . $nama . '" berhasil ditambahkan.');
 redirect('pages/pegawai.php');
