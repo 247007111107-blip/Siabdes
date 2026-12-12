@@ -36,8 +36,8 @@ $flash = getFlash();
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 <div class="flex min-h-screen">
-    <!-- Sidebar Desktop & Mobile Drawer -->
-    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-40 w-64 bg-emerald-950 text-emerald-50 transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 flex flex-col">
+    <!-- Sidebar Desktop (Sticky 100vh) & Mobile Drawer -->
+    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-40 w-64 bg-emerald-950 text-emerald-50 transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 transition-transform duration-200 flex flex-col overflow-y-auto sidebar-scroll">
         <div class="px-5 py-5 border-b border-emerald-900 flex items-center justify-between">
             <div>
                 <div class="flex items-center gap-2.5">
@@ -51,7 +51,7 @@ $flash = getFlash();
             <button type="button" onclick="toggleSidebar()" class="lg:hidden text-emerald-200 hover:text-white p-1" aria-label="Tutup Menu">&times;</button>
         </div>
 
-        <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto sidebar-scroll text-sm">
+        <nav class="px-3 py-4 space-y-1 text-sm">
             <?php
             $navClass = function (string $key) use ($activeMenu): string {
                 return $activeMenu === $key
@@ -106,9 +106,9 @@ $flash = getFlash();
             <?php endif; ?>
         </nav>
 
-        <div class="p-4 border-t border-emerald-900 bg-emerald-950/80">
+        <div class="mx-3 mt-3 mb-5 p-3.5 rounded-xl border border-emerald-800/80 bg-emerald-900/40">
             <div class="flex items-center gap-3 mb-3">
-                <?= renderAvatarProfil($currentUser['foto_profil'] ?? null, $currentUser['nama'], 'h-11 w-11', 'text-sm') ?>
+                <?= renderAvatarProfil($currentUser['foto_profil'] ?? null, $currentUser['nama'], 'h-10 w-10', 'text-xs') ?>
                 <div class="min-w-0">
                     <div class="text-[11px] text-emerald-300 truncate"><?= e(labelRole($currentUser['role'])) ?></div>
                     <div class="text-sm font-semibold text-white truncate"><?= e($currentUser['nama']) ?></div>

@@ -19,8 +19,8 @@
  */
 
 return [
-    'kota'      => 'Tasikmalaya', // Lokasi Kabupaten / Kota Tasikmalaya (Desa Neglasari)
-    'latitude'  => -7.3506,       // Garis lintang (Latitude) wilayah Desa Neglasari, Kab. Tasikmalaya
-    'longitude' => 108.2172,      // Garis bujur (Longitude) wilayah Desa Neglasari, Kab. Tasikmalaya
+    'kota'      => 'Tasikmalaya', // Lokasi Kabupaten / Kota Tasikmalaya (Desa Neglasari, Kec. Jatiwaras)
+    'latitude'  => -7.4668407,    // Koordinat Kantor Kepala Desa Neglasari, Kec. Jatiwaras, Kab. Tasikmalaya
+    'longitude' => 108.2225101,   // Koordinat Kantor Kepala Desa Neglasari, Kec. Jatiwaras, Kab. Tasikmalaya
     'metode'    => 20,            // 20 = Kementerian Agama Republik Indonesia (Kemenag RI)
 ];

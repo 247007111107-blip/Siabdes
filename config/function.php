@@ -108,8 +108,8 @@ function getJadwalKerja(PDO $pdo): array
             'jam_pulang'       => '16:00:00',
             'toleransi_telat'  => 15,
             'hari_kerja'       => 'Senin,Selasa,Rabu,Kamis,Jumat',
-            'latitude_kantor'  => -6.91746390,
-            'longitude_kantor' => 107.61912280,
+            'latitude_kantor'  => -7.46684070,
+            'longitude_kantor' => 108.22251010,
             'radius_meter'     => 150,
         ];
     }

@@ -164,7 +164,7 @@ require_once __DIR__ . '/layout_header.php';
     </div>
 </div>
 
-<script src="<?= e(url('assets/js/gps_camera.js')) ?>"></script>
+<script src="<?= e(url('assets/js/gps_camera.js?v=2')) ?>"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     initAbsenGPS(<?= (float)$jadwal['latitude_kantor'] ?>, <?= (float)$jadwal['longitude_kantor'] ?>, <?= (int)$jadwal['radius_meter'] ?>);

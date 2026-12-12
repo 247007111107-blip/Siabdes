@@ -38,8 +38,8 @@ CREATE TABLE IF NOT EXISTS `jadwal_kerja` (
     `jam_pulang` TIME NOT NULL DEFAULT '16:00:00',
     `toleransi_telat` INT NOT NULL DEFAULT 15 COMMENT 'Dalam satuan menit',
     `hari_kerja` VARCHAR(100) NOT NULL DEFAULT 'Senin,Selasa,Rabu,Kamis,Jumat',
-    `latitude_kantor` DECIMAL(10, 8) NOT NULL DEFAULT -6.91746390,
-    `longitude_kantor` DECIMAL(11, 8) NOT NULL DEFAULT 107.61912280,
+    `latitude_kantor` DECIMAL(10, 8) NOT NULL DEFAULT -7.46684070,
+    `longitude_kantor` DECIMAL(11, 8) NOT NULL DEFAULT 108.22251010,
     `radius_meter` INT NOT NULL DEFAULT 150 COMMENT 'Radius validasi GPS absen manual (meter)',
     `updated_by` INT DEFAULT NULL,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -154,7 +154,7 @@ VALUES
 INSERT INTO `jadwal_kerja`
 (`id`, `nama_jadwal`, `jam_masuk`, `jam_pulang`, `toleransi_telat`, `hari_kerja`, `latitude_kantor`, `longitude_kantor`, `radius_meter`, `updated_by`)
 VALUES
-(1, 'Jam Kerja Resmi Kantor Desa Neglasari', '08:00:00', '16:00:00', 15, 'Senin,Selasa,Rabu,Kamis,Jumat', -6.91746390, 107.61912280, 150, 1);
+(1, 'Jam Kerja Resmi Kantor Desa Neglasari', '08:00:00', '16:00:00', 15, 'Senin,Selasa,Rabu,Kamis,Jumat', -7.46684070, 108.22251010, 150, 1);
 
 -- Data Dummy Riwayat Absensi (2 Hari Lalu, Kemarin, dan Hari Ini)
 INSERT INTO `absensi`

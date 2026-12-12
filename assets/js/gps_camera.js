@@ -21,7 +21,11 @@
 
     /**
      * Inisialisasi GPS pada halaman absen_manual.php
+     * Menggunakan watchPosition singkat agar mengambil bacaan GPS paling akurat (bukan sinyal kasar pertama).
      */
+    let activeWatchId = null;
+    let activeWatchTimer = null;
+
     window.initAbsenGPS = function (kantorLat, kantorLon, maxRadius) {
         const latInput = document.getElementById('latitude');
         const lonInput = document.getElementById('longitude');
@@ -30,6 +34,15 @@
         const jarakLabel = document.getElementById('gps-jarak-text');
 
         if (!latInput || !lonInput || !statusBox) return;
+
+        if (activeWatchId !== null && navigator.geolocation) {
+            navigator.geolocation.clearWatch(activeWatchId);
+            activeWatchId = null;
+        }
+        if (activeWatchTimer !== null) {
+            clearTimeout(activeWatchTimer);
+            activeWatchTimer = null;
+        }
 
         function setStatus(type, html) {
             const styles = {
@@ -41,46 +54,86 @@
             statusBox.innerHTML = html;
         }
 
+        function formatJarak(meter) {
+            if (meter >= 1000) {
+                return (meter / 1000).toFixed(2) + ' km (' + meter + ' m)';
+            }
+            return meter + ' meter';
+        }
+
         if (!navigator.geolocation) {
             setStatus('error', '<strong>GPS Tidak Didukung:</strong> Browser Anda tidak mendukung Geolocation. Gunakan HP/browser modern.');
             if (btnSubmit) btnSubmit.disabled = true;
             return;
         }
 
-        setStatus('loading', 'Sedang mendeteksi koordinat GPS lokasi Anda... Pastikan izin lokasi (Location) diaktifkan.');
+        setStatus('loading', 'Sedang mengunci titik GPS paling akurat... Pastikan izin lokasi (Location) aktif.');
 
-        navigator.geolocation.getCurrentPosition(
+        let bestPos = null;
+
+        function renderPosition(pos) {
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            const acc = Math.round(pos.coords.accuracy || 0);
+            const jarak = hitungJarakMeter(lat, lon, kantorLat, kantorLon);
+
+            latInput.value = lat.toFixed(8);
+            lonInput.value = lon.toFixed(8);
+            if (jarakLabel) {
+                jarakLabel.textContent = formatJarak(jarak) + ' (Maksimal ' + maxRadius + ' meter)';
+            }
+
+            const lowAccNote = acc > 150
+                ? '<div class="text-[11px] mt-1.5 text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">Catatan: Akurasi lokasi perangkat saat ini masih kasar (±' + acc + ' m, umum terjadi di laptop/PC tanpa chip GPS). Untuk hasil paling presisi, buka dari HP dengan GPS aktif atau klik Muat Ulang GPS.</div>'
+                : '';
+
+            if (jarak <= maxRadius) {
+                setStatus(
+                    'ok',
+                    '<div class="font-semibold">Lokasi Valid — Dalam Radius Kantor Desa Neglasari</div>' +
+                    '<div class="text-xs mt-1">Koordinat Anda: <span class="font-mono">' + lat.toFixed(6) + ', ' + lon.toFixed(6) + '</span>' +
+                    ' | Jarak: <strong>' + formatJarak(jarak) + '</strong> (Batas: ' + maxRadius + ' m) | Akurasi ±' + acc + ' m</div>' +
+                    lowAccNote
+                );
+                if (btnSubmit) btnSubmit.disabled = false;
+            } else {
+                setStatus(
+                    'error',
+                    '<div class="font-semibold">Lokasi Di Luar Radius Kantor Desa Neglasari!</div>' +
+                    '<div class="text-xs mt-1">Jarak terdeteksi: <strong>' + formatJarak(jarak) + '</strong> (maksimal ' + maxRadius + ' meter).</div>' +
+                    '<div class="text-[11px] mt-1 opacity-90">Koordinat Anda: <span class="font-mono">' + lat.toFixed(6) + ', ' + lon.toFixed(6) + '</span> (±' + acc + ' m) &bull; Titik Kantor: <span class="font-mono">' + Number(kantorLat).toFixed(6) + ', ' + Number(kantorLon).toFixed(6) + '</span></div>' +
+                    lowAccNote
+                );
+                if (btnSubmit) btnSubmit.disabled = true;
+            }
+        }
+
+        function stopWatch() {
+            if (activeWatchId !== null && navigator.geolocation) {
+                navigator.geolocation.clearWatch(activeWatchId);
+                activeWatchId = null;
+            }
+            if (activeWatchTimer !== null) {
+                clearTimeout(activeWatchTimer);
+                activeWatchTimer = null;
+            }
+        }
+
+        activeWatchId = navigator.geolocation.watchPosition(
             function (pos) {
-                const lat = pos.coords.latitude;
-                const lon = pos.coords.longitude;
-                const acc = Math.round(pos.coords.accuracy || 0);
-                const jarak = hitungJarakMeter(lat, lon, kantorLat, kantorLon);
-
-                latInput.value = lat.toFixed(8);
-                lonInput.value = lon.toFixed(8);
-                if (jarakLabel) {
-                    jarakLabel.textContent = jarak + ' meter (Maksimal ' + maxRadius + ' meter)';
+                // Simpan bacaan yang lebih akurat (atau bacaan pertama)
+                if (!bestPos || (pos.coords.accuracy || 99999) <= (bestPos.coords.accuracy || 99999)) {
+                    bestPos = pos;
+                    renderPosition(bestPos);
                 }
-
-                if (jarak <= maxRadius) {
-                    setStatus(
-                        'ok',
-                        '<div class="font-semibold">Lokasi Valid — Dalam Radius Kantor Desa Neglasari</div>' +
-                        '<div class="text-xs mt-1">Koordinat: ' + lat.toFixed(6) + ', ' + lon.toFixed(6) +
-                        ' | Jarak: <strong>' + jarak + ' m</strong> (Batas: ' + maxRadius + ' m) | Akurasi ±' + acc + ' m</div>'
-                    );
-                    if (btnSubmit) btnSubmit.disabled = false;
-                } else {
-                    setStatus(
-                        'error',
-                        '<div class="font-semibold">Lokasi Di Luar Radius Kantor Desa Neglasari!</div>' +
-                        '<div class="text-xs mt-1">Jarak Anda saat ini <strong>' + jarak + ' meter</strong> (maksimal ' + maxRadius + ' meter). ' +
-                        'Absensi manual hanya dapat diajukan dari area Kantor Desa Neglasari.</div>'
-                    );
-                    if (btnSubmit) btnSubmit.disabled = true;
+                const jarakNow = hitungJarakMeter(pos.coords.latitude, pos.coords.longitude, kantorLat, kantorLon);
+                if (jarakNow <= maxRadius && (pos.coords.accuracy || 999) <= 50) {
+                    stopWatch();
                 }
             },
             function (err) {
+                stopWatch();
+                if (bestPos) return;
                 let pesan = 'Gagal mendapatkan lokasi GPS.';
                 if (err.code === 1) pesan = 'Izin akses lokasi ditolak. Mohon izinkan akses GPS di browser Anda lalu klik Muat Ulang GPS.';
                 if (err.code === 2) pesan = 'Sinyal lokasi tidak tersedia. Pastikan GPS/Location perangkat aktif.';
@@ -90,6 +143,9 @@
             },
             { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
         );
+
+        // Hentikan watch setelah 8 detik agar hemat baterai
+        activeWatchTimer = setTimeout(stopWatch, 8000);
     };
 
     /**
