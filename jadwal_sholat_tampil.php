@@ -116,7 +116,7 @@ $sisaHms = sprintf(
 
                     <!-- Jam Digital Emas Besar (Sinkron WIB Server) -->
                     <div id="js-hero-clock"
-                         class="font-mono text-5xl sm:text-6xl md:text-7xl font-black tracking-wider text-amber-400 mt-1 drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)]">
+                         class="font-mono text-4xl sm:text-6xl md:text-7xl font-black tracking-wider text-amber-400 mt-1 drop-shadow-[0_4px_18px_rgba(0,0,0,0.75)]">
                         <?= e(date('H:i:s', $tNowTs)) ?>
                     </div>
                     <div class="text-[11px] font-bold uppercase tracking-[0.22em] text-slate-200/90 mt-1">
@@ -171,7 +171,7 @@ $sisaHms = sprintf(
                                     ? 'bg-white/5 text-white hover:bg-white/10 border border-white/10'
                                     : 'bg-white/[0.03] text-slate-300 border border-dashed border-white/10');
                             ?>
-                            <div class="js-hero-prayer-item rounded-xl px-3.5 py-2 flex lg:flex-row flex-col items-center justify-between transition <?= $itemCls ?>"
+                            <div class="js-hero-prayer-item last:col-span-2 sm:last:col-span-1 rounded-xl px-3.5 py-2 flex lg:flex-row flex-col items-center justify-between transition <?= $itemCls ?>"
                                  data-prayer-key="<?= e($wKey) ?>"
                                  data-is-wajib="<?= $isWajib ? '1' : '0' ?>">
                                 <span class="js-hero-prayer-label text-[10px] font-bold uppercase tracking-wider <?= $isNext ? 'text-slate-900' : ($isWajib ? 'text-slate-300' : 'text-slate-400') ?>">
@@ -363,7 +363,7 @@ $sisaHms = sprintf(
                 var lEl = it.querySelector('.js-hero-prayer-label');
                 var tEl = it.querySelector('.js-hero-prayer-time');
 
-                it.className = 'js-hero-prayer-item rounded-xl px-3.5 py-2 flex lg:flex-row flex-col items-center justify-between transition ' + (
+                it.className = 'js-hero-prayer-item last:col-span-2 sm:last:col-span-1 rounded-xl px-3.5 py-2 flex lg:flex-row flex-col items-center justify-between transition ' + (
                     isNext
                         ? 'bg-amber-400 text-slate-950 shadow-lg shadow-amber-400/30'
                         : (isWajib

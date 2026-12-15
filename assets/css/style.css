@@ -1,7 +1,36 @@
-/* File ini untuk custom CSS pendukung Tailwind CSS dan gaya cetak Kop Surat Pemerintah Desa Neglasari */
+/* File ini untuk custom CSS pendukung Tailwind CSS, responsivitas lintas perangkat (HP/Tablet/Laptop), dan gaya cetak Kop Surat */
+
+html, body {
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+}
 
 body {
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Scroll halus pada tabel lebar di HP */
+.overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Cegah auto-zoom pada input/select/textarea di iOS & HP Android layar kecil */
+@media (max-width: 639px) {
+    input[type="text"],
+    input[type="password"],
+    input[type="email"],
+    input[type="number"],
+    input[type="date"],
+    input[type="time"],
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+}
+
+/* Safe area untuk bottom navigation bar di HP berponi/gesture bar */
+.mobile-bottom-nav {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Scrollbar sidebar rapi */
@@ -17,6 +46,13 @@ body {
 @media print {
     .no-print {
         display: none !important;
+    }
+    .siabdes-content-wrap {
+        padding-left: 0 !important;
+    }
+    .siabdes-main {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
     }
     body {
         background: #ffffff !important;

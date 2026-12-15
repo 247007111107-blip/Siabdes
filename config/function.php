@@ -231,13 +231,21 @@ function hitungJarakMeter(float $lat1, float $lon1, float $lat2, float $lon2): i
  */
 function uploadLampiranAman(array $file, string $subFolder, string $prefix, bool $allowPdf = false, string $emptyMsg = 'File foto wajib diunggah.'): array
 {
-    if (!isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
+    if (!isset($file['error'])) {
         return ['ok' => false, 'error' => $emptyMsg];
     }
 
-    $maxBytes = 3 * 1024 * 1024; // 3 MB
+    if ($file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE) {
+        return ['ok' => false, 'error' => 'Ukuran file melebihi batas maksimal 50 MB.'];
+    }
+
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+        return ['ok' => false, 'error' => $emptyMsg];
+    }
+
+    $maxBytes = 50 * 1024 * 1024; // 50 MB
     if ($file['size'] > $maxBytes) {
-        return ['ok' => false, 'error' => 'Ukuran file maksimal 3 MB.'];
+        return ['ok' => false, 'error' => 'Ukuran file maksimal 50 MB.'];
     }
 
     $finfo = new finfo(FILEINFO_MIME_TYPE);
@@ -342,28 +350,37 @@ function sapaanSunda(?int $ts = null): array
         return [
             'pembuka' => 'Sampurasun, Wilujeng Sumping!',
             'waktu'   => 'Wilujeng Enjing',
-            'doa'     => 'Mugi dinten ieu dipaparin kasehatan sareng kalancaran dina ngalayanan masyarakat Desa Neglasari.',
+            'doa'     => 'Mugi dinten ieu dipaparin kasehatan sareng kalancaran dina ngalayanan masarakat Desa Neglasari.',
         ];
     }
     if ($jam >= 11 && $jam < 15) {
         return [
             'pembuka' => 'Sampurasun, Wilujeng Sumping!',
             'waktu'   => 'Wilujeng Siang',
-            'doa'     => 'Sumanget terus dina ngalaksanakeun tugas palayanan warga Desa Neglasari, Kec. Jatiwaras.',
+            'doa'     => 'Tetep sumanget dina ngalaksanakeun tugas palayanan warga Desa Neglasari, Kec. Jatiwaras.',
         ];
     }
     if ($jam >= 15 && $jam < 18) {
         return [
             'pembuka' => 'Sampurasun, Wilujeng Sumping!',
             'waktu'   => 'Wilujeng Sonten',
-            'doa'     => 'Hatur nuhun kana dedikasi sareng pangabdianana kanggo kamajuan Desa Neglasari.',
+            'doa'     => 'Hatur nuhun kana pangabakti sareng kasatiaanana kanggo kamajuan Desa Neglasari.',
         ];
     }
     return [
         'pembuka' => 'Sampurasun, Wilujeng Sumping!',
         'waktu'   => 'Wilujeng Wengi',
-        'doa'     => 'Hatur nuhun parantos ngajaga amanah sareng palayanan di Kantor Desa Neglasari.',
+        'doa'     => 'Hatur nuhun parantos ngajagi amanah sareng palayanan di Kantor Desa Neglasari.',
     ];
+}
+
+/**
+ * Merapikan tampilan daftar hari kerja agar memiliki spasi setelah koma (misal: Senin, Selasa, Rabu, Kamis, Jumat)
+ */
+function formatHariKerja(?string $hariKerja): string
+{
+    $list = array_filter(array_map('trim', explode(',', (string)$hariKerja)));
+    return !empty($list) ? implode(', ', $list) : '-';
 }
 
 /**

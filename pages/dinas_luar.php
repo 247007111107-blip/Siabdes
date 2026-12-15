@@ -112,7 +112,7 @@ require_once __DIR__ . '/layout_header.php';
                     <label class="block text-sm font-semibold text-slate-700 mb-1">Upload Surat Perintah Tugas (SPT) *</label>
                     <input type="file" id="foto_spt" name="foto_spt" required accept="image/jpeg,image/png,image/webp,application/pdf"
                            class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-700 file:text-white file:font-semibold">
-                    <p class="text-[11px] text-slate-500 mt-1">Format JPG, PNG, WEBP, atau PDF (Maks 3 MB).</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Format JPG, PNG, WEBP, atau PDF (Maks. 50 MB).</p>
                     <img id="preview_spt" alt="Preview SPT" class="hidden mt-3 w-full h-40 object-cover rounded-lg border border-slate-300">
                 </div>
 
@@ -120,7 +120,7 @@ require_once __DIR__ . '/layout_header.php';
                     <label class="block text-sm font-semibold text-slate-700 mb-1">Upload Foto Selfie / Kegiatan di Lokasi *</label>
                     <input type="file" id="foto_kegiatan" name="foto_kegiatan" required accept="image/jpeg,image/png,image/webp" capture="user"
                            class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-700 file:text-white file:font-semibold">
-                    <p class="text-[11px] text-slate-500 mt-1">Foto selfie/dokumentasi kegiatan di lokasi tugas luar kota (Maks 3 MB).</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Foto selfie/dokumentasi kegiatan di lokasi tugas luar kota (Maks. 50 MB).</p>
                     <img id="preview_kegiatan" alt="Preview Kegiatan" class="hidden mt-3 w-full h-40 object-cover rounded-lg border border-slate-300">
                 </div>
             </div>

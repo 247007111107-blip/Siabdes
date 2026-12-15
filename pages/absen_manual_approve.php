@@ -70,7 +70,7 @@ require_once __DIR__ . '/layout_header.php';
                     <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <span class="font-bold text-slate-800"><?= e($item['pegawai_nama']) ?></span>
-                            <span class="text-xs text-slate-500 ml-1">(<?= e($item['jabatan']) ?> &bull; NIK: <?= e($item['nik']) ?>)</span>
+                            <span class="text-xs text-slate-500 ml-1">(<?= e($item['jabatan']) ?> &bull; NIPD: <?= e($item['nik']) ?>)</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">

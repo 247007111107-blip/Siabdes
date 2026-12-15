@@ -112,7 +112,7 @@ ALTER TABLE pegawai ADD COLUMN foto_profil VARCHAR(255) DEFAULT NULL AFTER catat
 
 ### Alur Unggah & Validasi (Khusus Admin)
 - **Pendaftaran Mandiri Dinonaktifkan:** Demi keamanan sistem pemerintahan desa, tautan *"Daftar di sini"* beserta halaman registrasi publik telah dihapus. Penambahan akun pegawai baru **hanya dapat dilakukan oleh Admin Desa**.
-- **Kelola Pegawai oleh Admin (`pages/pegawai_tambah.php`, `pages/pegawai_edit.php`):** Admin wajib mengunggah pas foto formal berpakaian dinas/rapi berlatar **Biru** atau **Merah** (format JPG/PNG/WEBP, maks. 3 MB, dengan live preview 3x4) saat menambahkan pegawai baru, dan dapat menggantinya kapan saja melalui menu Edit Pegawai.
+- **Kelola Pegawai oleh Admin (`pages/pegawai_tambah.php`, `pages/pegawai_edit.php`):** Admin wajib mengunggah pas foto formal berpakaian dinas/rapi berlatar **Biru** atau **Merah** (format JPG/PNG/WEBP, maks. 50 MB, dengan live preview 3x4) saat menambahkan pegawai baru, dan dapat menggantinya kapan saja melalui menu Edit Pegawai.
 - **Lokasi File:** `assets/uploads/profil/`.
 - **Penampilan Avatar:** Ditampilkan otomatis di **Hero Dashboard**, **Sidebar & Header** (`pages/layout_header.php`), serta daftar **Data Pegawai** (`pages/pegawai.php`) dengan `object-cover object-top` agar wajah pas foto tidak terpotong. Akun lama tanpa foto akan menampilkan inisial nama secara otomatis.
 
@@ -182,13 +182,12 @@ Untuk operasional nyata **Kantor Desa Neglasari**, fitur **Dinas Luar / Tugas Lu
 
 ---
 
-## 8. Checklist Pengujian Cepat di Localhost (XAMPP)
+## 8. Langkah Awal Persiapan Data Produksi
 
 1. Jalankan **Apache** dan **MySQL** di XAMPP Control Panel.
-2. Buka `http://localhost/siabdes/pages/login.php`:
-   - Cek background foto asli Kantor Desa Neglasari, sambutan Sunda, dan Jam Live WIB.
-3. Login sebagai **`admin`** (password: `password`):
-   - Cek notifikasi *Wilujeng Sumping*, Hero Dashboard berfoto kantor desa, Jam Live WIB + status Jam Kerja, Grafik Tren Kehadiran & Status Hari Ini, serta Widget Jadwal Sholat.
-4. Klik menu **Jadwal Sholat** (`http://localhost/siabdes/jadwal_sholat.php`):
-   - Cek tampilan Display Masjid penuh, coba pilih tanggal lain, klik **Refresh dari API Aladhan**, dan coba tab **Edit Fallback Manual (Admin)**.
-5. Buka menu **Data Pegawai** (`pages/pegawai.php`) → klik **+ Tambah Pegawai** atau **Edit** untuk menambahkan pegawai baru beserta pas foto profil formal (hanya Admin yang dapat menambah akun pegawai).
+2. Login di `http://localhost/siabdes/pages/login.php` menggunakan akun Admin awal (`username: admin`, `password: password`).
+3. Buka menu **Data Pegawai** (`pages/pegawai.php`):
+   - Edit akun `Admin Desa Neglasari` untuk mengisi NIPD/Nama asli, mengunggah pas foto profil formal, dan **mengganti password default**.
+   - Tambahkan data sungguhan **Kepala Desa**, **Sekdes**, **Kaur**, **Kadus**, dan **Staff** beserta Fingerprint ID & pas foto formal (hanya Admin yang dapat menambah akun pegawai).
+4. Cek menu **Jadwal & Radius Kantor** (`pages/jadwal.php`) — koordinat default sudah mengarah ke titik **Kantor Kepala Desa Neglasari** (`-7.46684070, 108.22251010`, radius 150 m).
+5. Cek menu **Jadwal Sholat** (`jadwal_sholat.php`) dan isi cadangan jadwal di tab **Edit Fallback Manual (Admin)** untuk antisipasi saat internet kantor sedang mati.

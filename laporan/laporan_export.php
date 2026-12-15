@@ -71,7 +71,7 @@ if ($format === 'excel') {
                 <tr>
                     <th>No</th>
                     <th>Tanggal</th>
-                    <th>NIK</th>
+                    <th>NIPD</th>
                     <th>Nama Pegawai</th>
                     <th>Jabatan</th>
                     <th>Jam Masuk</th>
@@ -163,7 +163,7 @@ if ($format === 'excel') {
                 <tr class="bg-slate-200 text-slate-800">
                     <th class="border border-slate-400 px-2 py-2 text-center">No</th>
                     <th class="border border-slate-400 px-2 py-2 text-left">Tanggal</th>
-                    <th class="border border-slate-400 px-2 py-2 text-left">Nama / NIK</th>
+                    <th class="border border-slate-400 px-2 py-2 text-left">Nama / NIPD</th>
                     <th class="border border-slate-400 px-2 py-2 text-left">Jabatan</th>
                     <th class="border border-slate-400 px-2 py-2 text-center">Masuk</th>
                     <th class="border border-slate-400 px-2 py-2 text-center">Pulang</th>

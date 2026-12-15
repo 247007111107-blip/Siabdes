@@ -50,27 +50,27 @@ $jsWidgetSisaHms = sprintf(
     <div class="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/55 to-slate-950/90"></div>
 
     <!-- Konten Widget -->
-    <div class="relative z-10 p-5 sm:p-6 space-y-5">
+    <div class="relative z-10 p-4 sm:p-6 space-y-4 sm:space-y-5">
         <!-- Baris Atas: Judul Lokasi & Tombol Halaman Lengkap -->
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <h4 class="text-sm sm:text-base font-extrabold tracking-wide text-white drop-shadow">
+                    <h4 class="text-base sm:text-lg font-extrabold tracking-wide text-white drop-shadow">
                         Jadwal Sholat &bull; <?= $jsWidgetEsc($jsWidgetCfg['kota']) ?>
                     </h4>
                     <?php if ($jsWidgetData['sumber'] === 'fallback'): ?>
-                        <span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[10px] font-bold">Mode Fallback Offline</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold">Mode Fallback Offline</span>
                     <?php else: ?>
-                        <span class="px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-[10px] font-bold">API Aladhan &bull; Kemenag RI</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-100 text-xs font-bold">API Aladhan &bull; Kemenag RI</span>
                     <?php endif; ?>
                 </div>
-                <p class="text-xs text-slate-200/90 mt-0.5 drop-shadow">
+                <p class="text-sm text-slate-100 mt-0.5 drop-shadow">
                     <?= $jsWidgetEsc($jsWidgetData['tanggal_indo']) ?><?= !empty($jsWidgetData['hijriah']) ? ' &bull; ' . $jsWidgetEsc($jsWidgetData['hijriah']) : '' ?>
                 </p>
             </div>
 
             <a href="<?= $jsWidgetEsc($jsWidgetLink) ?>"
-               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-950/60 hover:bg-slate-900/80 backdrop-blur-md border border-white/20 text-xs font-semibold text-amber-300 hover:text-amber-200 transition shadow">
+               class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-950/65 hover:bg-slate-900/80 backdrop-blur-md border border-white/25 text-sm font-bold text-amber-300 hover:text-amber-200 transition shadow">
                 Lihat Display Lengkap &rarr;
             </a>
         </div>
@@ -84,8 +84,8 @@ $jsWidgetSisaHms = sprintf(
                     </svg>
                 </div>
                 <div>
-                    <div class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-300">Sholat Berikutnya</div>
-                    <div class="js-next-summary text-sm sm:text-base font-extrabold text-white mt-0.5">
+                    <div class="text-xs font-bold uppercase tracking-[0.16em] text-slate-200">Sholat Berikutnya</div>
+                    <div class="js-next-summary text-base sm:text-lg font-extrabold text-white mt-0.5">
                         Sholat Berikutnya: <?= $jsWidgetEsc($jsWidgetNext['nama']) ?><?= $jsWidgetNext['besok'] ? ' Besok' : '' ?> - <?= $jsWidgetEsc($jsWidgetNext['waktu']) ?> (<?= $jsWidgetEsc($jsWidgetNext['sisa_teks']) ?>)
                     </div>
                 </div>
@@ -93,10 +93,10 @@ $jsWidgetSisaHms = sprintf(
 
             <div class="flex items-center justify-between md:justify-end gap-4 border-t md:border-t-0 border-white/10 pt-3 md:pt-0">
                 <div class="text-left md:text-right">
-                    <div class="js-next-time font-mono text-2xl sm:text-3xl font-extrabold text-amber-400 leading-none drop-shadow">
+                    <div class="js-next-time font-mono text-3xl sm:text-4xl font-extrabold text-amber-400 leading-none drop-shadow">
                         <?= $jsWidgetEsc($jsWidgetNext['waktu']) ?>
                     </div>
-                    <div class="js-next-countdown font-mono text-xs sm:text-sm font-bold text-slate-200 mt-1">
+                    <div class="js-next-countdown font-mono text-sm sm:text-base font-bold text-slate-100 mt-1">
                         -<?= $jsWidgetEsc($jsWidgetSisaHms) ?>
                     </div>
                 </div>
@@ -115,13 +115,13 @@ $jsWidgetSisaHms = sprintf(
                         ? 'bg-slate-950/65 backdrop-blur-md text-white border-white/15 hover:bg-slate-900/75'
                         : 'bg-slate-950/45 backdrop-blur-sm text-slate-200 border-white/10 border-dashed');
                 ?>
-                <div class="js-prayer-card rounded-xl border px-3 py-3 text-center transition <?= $cardCls ?>"
+                <div class="js-prayer-card last:col-span-2 sm:last:col-span-1 rounded-xl border px-3 py-3 text-center transition <?= $cardCls ?>"
                      data-prayer-key="<?= $jsWidgetEsc($wKey) ?>"
                      data-is-wajib="<?= $isWajib ? '1' : '0' ?>">
-                    <div class="js-prayer-label text-[10px] font-bold uppercase tracking-wider <?= $isNext ? 'text-slate-900' : ($isWajib ? 'text-slate-300' : 'text-slate-400') ?>">
+                    <div class="js-prayer-label text-xs font-bold uppercase tracking-wider <?= $isNext ? 'text-slate-900' : ($isWajib ? 'text-slate-200' : 'text-slate-300') ?>">
                         <?= $jsWidgetEsc($wMeta['label']) ?>
                     </div>
-                    <div class="js-prayer-time font-mono text-lg sm:text-xl font-extrabold mt-1 <?= $isNext ? 'text-slate-950' : ($isWajib ? 'text-amber-300' : 'text-slate-200') ?>">
+                    <div class="js-prayer-time font-mono text-xl sm:text-2xl font-extrabold mt-1 <?= $isNext ? 'text-slate-950' : ($isWajib ? 'text-amber-300' : 'text-slate-100') ?>">
                         <?= $jsWidgetEsc($jsWidgetTimes[$wKey] ?? '--:--') ?>
                     </div>
                     <div class="js-prayer-badge mt-1 min-h-[16px]">
@@ -259,7 +259,7 @@ $jsWidgetSisaHms = sprintf(
                         var timeEl = card.querySelector('.js-prayer-time');
                         var badgeEl = card.querySelector('.js-prayer-badge');
 
-                        card.className = 'js-prayer-card rounded-xl border px-3 py-3 text-center transition ' + (
+                        card.className = 'js-prayer-card last:col-span-2 sm:last:col-span-1 rounded-xl border px-3 py-3 text-center transition ' + (
                             isNext
                                 ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-lg shadow-amber-400/25 ring-2 ring-amber-200/70'
                                 : (isWajib
@@ -268,13 +268,13 @@ $jsWidgetSisaHms = sprintf(
                         );
 
                         if (labelEl) {
-                            labelEl.className = 'js-prayer-label text-[10px] font-bold uppercase tracking-wider ' + (
-                                isNext ? 'text-slate-900' : (isWajib ? 'text-slate-300' : 'text-slate-400')
+                            labelEl.className = 'js-prayer-label text-xs font-bold uppercase tracking-wider ' + (
+                                isNext ? 'text-slate-900' : (isWajib ? 'text-slate-200' : 'text-slate-300')
                             );
                         }
                         if (timeEl) {
-                            timeEl.className = 'js-prayer-time font-mono text-lg sm:text-xl font-extrabold mt-1 ' + (
-                                isNext ? 'text-slate-950' : (isWajib ? 'text-amber-300' : 'text-slate-200')
+                            timeEl.className = 'js-prayer-time font-mono text-xl sm:text-2xl font-extrabold mt-1 ' + (
+                                isNext ? 'text-slate-950' : (isWajib ? 'text-amber-300' : 'text-slate-100')
                             );
                         }
                         if (badgeEl) {

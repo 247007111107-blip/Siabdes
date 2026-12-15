@@ -68,7 +68,7 @@ if (!$isKiosk) {
             </div>
         </div>
 
-        <div class="p-5 rounded-2xl bg-slate-50 border-2 border-dashed border-sky-300 flex items-center justify-center min-h-[280px] min-w-[280px]">
+        <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border-2 border-dashed border-sky-300 flex items-center justify-center min-h-[260px] w-full max-w-[300px]">
             <div id="qr-canvas" class="bg-white p-3 rounded-xl shadow-sm"></div>
         </div>
 

@@ -61,7 +61,7 @@ require_once __DIR__ . '/layout_header.php';
                     <label class="block text-sm font-semibold text-slate-700 mb-1">Pilih File Absensi (.csv / .xlsx / .txt) *</label>
                     <input type="file" name="file_fingerprint" required accept=".csv,.xlsx,.txt"
                            class="w-full px-3.5 py-2.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-sm file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800">
-                    <p class="text-xs text-slate-500 mt-1.5">Maksimal ukuran file 5 MB. Pastikan kolom <strong>Fingerprint ID</strong> pada Data Pegawai sudah diisi sesuai PIN di mesin.</p>
+                    <p class="text-xs text-slate-500 mt-1.5">Maksimal ukuran file 50 MB. Pastikan kolom <strong>Fingerprint ID</strong> pada Data Pegawai sudah diisi sesuai PIN di mesin.</p>
                 </div>
 
                 <div class="flex justify-end">

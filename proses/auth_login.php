@@ -17,7 +17,7 @@ $username = trim($_POST['username'] ?? '');
 $password = (string)($_POST['password'] ?? '');
 
 if ($username === '' || $password === '') {
-    setFlash('error', 'Username/NIK dan password wajib diisi.');
+    setFlash('error', 'Username/NIPD dan password wajib diisi.');
     redirect('pages/login.php');
 }
 
@@ -31,7 +31,7 @@ $stmt->execute([
 $user = $stmt->fetch();
 
 if (!$user || !password_verify($password, $user['password'])) {
-    setFlash('error', 'Username/NIK atau password salah.');
+    setFlash('error', 'Username/NIPD atau password salah.');
     redirect('pages/login.php');
 }
 

@@ -26,8 +26,8 @@ if (!in_array($ext, ['csv', 'xlsx', 'txt'], true)) {
     redirect('pages/fingerprint_import.php');
 }
 
-if ($file['size'] > 5 * 1024 * 1024) {
-    setFlash('error', 'Ukuran file maksimal 5 MB.');
+if ($file['size'] > 50 * 1024 * 1024) {
+    setFlash('error', 'Ukuran file maksimal 50 MB.');
     redirect('pages/fingerprint_import.php');
 }
 

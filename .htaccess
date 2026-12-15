@@ -1,0 +1,13 @@
+# Konfigurasi batas unggah file SIABDES (maksimal 50 MB per file, post_max_size 110 MB untuk form dengan 2 lampiran)
+<IfModule mod_php.c>
+    php_value upload_max_filesize 50M
+    php_value post_max_size 110M
+    php_value max_execution_time 120
+    php_value max_input_time 120
+</IfModule>
+<IfModule mod_php8.c>
+    php_value upload_max_filesize 50M
+    php_value post_max_size 110M
+    php_value max_execution_time 120
+    php_value max_input_time 120
+</IfModule>

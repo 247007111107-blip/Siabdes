@@ -152,14 +152,14 @@ require_once __DIR__ . '/layout_header.php';
                 </div>
                 <div>
                     <dt class="text-emerald-300 mb-1">Hari Kerja</dt>
-                    <dd class="font-semibold text-white"><?= e($jadwal['hari_kerja']) ?></dd>
+                    <dd class="font-semibold text-white"><?= e(formatHariKerja($jadwal['hari_kerja'])) ?></dd>
                 </div>
             </dl>
         </div>
 
-        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-xs text-amber-900 space-y-2">
-            <div class="font-bold text-sm">Tips Uji Coba Lokal (XAMPP)</div>
-            <p>Saat melakukan uji coba fitur <strong>Absen Manual Darurat</strong> dari rumah atau kantor, klik tombol <strong>"Ambil Lokasi Saya Saat Ini"</strong> lalu simpan agar GPS perangkat Anda langsung berada dalam radius Kantor Desa.</p>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-xs text-emerald-950 space-y-2">
+            <div class="font-bold text-sm">Tips Pengaturan Titik Lokasi Kantor</div>
+            <p>Jika ingin memperbarui titik koordinat kantor secara langsung, buka halaman ini saat berada di area <strong>Kantor Desa Neglasari</strong>, klik tombol <strong>"Ambil Lokasi Saya Saat Ini"</strong>, lalu klik simpan.</p>
         </div>
     </div>
 </div>

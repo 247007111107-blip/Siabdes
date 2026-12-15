@@ -161,7 +161,7 @@ require_once __DIR__ . '/../pages/layout_header.php';
                     <tr>
                         <th class="px-4 py-3 text-center">No</th>
                         <th class="px-4 py-3">Tanggal</th>
-                        <th class="px-4 py-3">NIK &amp; Nama Pegawai</th>
+                        <th class="px-4 py-3">NIPD &amp; Nama Pegawai</th>
                         <th class="px-4 py-3">Jabatan</th>
                         <th class="px-4 py-3 text-center">Masuk</th>
                         <th class="px-4 py-3 text-center">Pulang</th>

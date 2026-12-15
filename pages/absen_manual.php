@@ -66,7 +66,7 @@ require_once __DIR__ . '/layout_header.php';
 
             <?php if (!$isHariKerjaNow): ?>
                 <div class="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
-                    <strong>Hari Libur / Di Luar Hari Kerja:</strong> Hari ini bukan hari kerja aktif Kantor Desa Neglasari (<?= e($jadwal['hari_kerja']) ?>). Pengajuan absen manual hanya dibuka pada hari kerja aktif.
+                    <strong>Hari Libur / Di Luar Hari Kerja:</strong> Hari ini bukan hari kerja aktif Kantor Desa Neglasari (<?= e(formatHariKerja($jadwal['hari_kerja'])) ?>). Pengajuan absen manual hanya dibuka pada hari kerja aktif.
                 </div>
             <?php endif; ?>
 
@@ -122,7 +122,7 @@ require_once __DIR__ . '/layout_header.php';
                     <label class="block text-sm font-semibold text-slate-700 mb-1">Upload Foto Selfie di Kantor *</label>
                     <input type="file" id="foto_selfie" name="foto_selfie" required accept="image/jpeg,image/png,image/webp" capture="user"
                            class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-700 file:text-white file:font-semibold">
-                    <p class="text-[11px] text-slate-500 mt-1">Wajib memperlihatkan wajah di area Kantor Desa (Max 3 MB).</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Wajib memperlihatkan wajah di area Kantor Desa (Maks. 50 MB).</p>
                     <img id="preview_selfie" alt="Preview Selfie" class="hidden mt-3 w-full h-40 object-cover rounded-lg border border-slate-300">
                 </div>
 
@@ -130,7 +130,7 @@ require_once __DIR__ . '/layout_header.php';
                     <label class="block text-sm font-semibold text-slate-700 mb-1">Upload Foto Bukti Kendala *</label>
                     <input type="file" id="foto_bukti" name="foto_bukti" required accept="image/jpeg,image/png,image/webp" capture="environment"
                            class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-600 file:text-white file:font-semibold">
-                    <p class="text-[11px] text-slate-500 mt-1">Foto kondisi tangan luka / tampilan error mesin (Max 3 MB).</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Foto kondisi tangan luka / tampilan error mesin (Maks. 50 MB).</p>
                     <img id="preview_bukti" alt="Preview Bukti" class="hidden mt-3 w-full h-40 object-cover rounded-lg border border-slate-300">
                 </div>
             </div>

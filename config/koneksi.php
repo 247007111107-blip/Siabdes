@@ -21,9 +21,21 @@ define('DB_USER', 'root');
 define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
 
-// Base URL otomatis (mendukung instalasi di subfolder htdocs/siabdes maupun root domain)
-$protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-$host     = $_SERVER['HTTP_HOST'] ?? 'localhost';
+// Base URL otomatis (mendukung instalasi di subfolder htdocs/siabdes, root domain, maupun tunnel HTTPS seperti Cloudflare/ngrok/localhost.run)
+$host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? ($_SERVER['HTTP_HOST'] ?? 'localhost');
+if (strpos($host, ',') !== false) {
+    $host = trim(explode(',', $host)[0]);
+}
+$forwardedProto = strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+$cfVisitorHttps = stripos((string)($_SERVER['HTTP_CF_VISITOR'] ?? ''), '"https"') !== false;
+$isKnownHttpsTunnel = (bool)preg_match('/\.(trycloudflare\.com|lhr\.life|ngrok-free\.app|ngrok\.io|loca\.lt|pinggy\.link)$/i', preg_replace('/:\d+$/', '', $host));
+$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || $forwardedProto === 'https'
+    || $cfVisitorHttps
+    || $isKnownHttpsTunnel
+    || strtolower((string)($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '')) === 'on'
+    || (int)($_SERVER['SERVER_PORT'] ?? 80) === 443;
+$protocol = $isHttps ? 'https' : 'http';
 $docRoot  = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT'] ?? ''));
 $appRoot  = str_replace('\\', '/', realpath(dirname(__DIR__)));
 $subPath  = '';

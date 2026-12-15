@@ -1,52 +1,43 @@
 # SIABDES - Sistem Absensi Desa Neglasari
 
-Aplikasi web **Absensi Hybrid** (Fingerprint sebagai metode utama + Absensi Manual via Web terverifikasi sebagai jalur darurat) untuk **Kantor Desa Neglasari**.
+Aplikasi web **Absensi Hybrid** (Fingerprint, QR Code Dinamis Kantor, Absensi Manual Darurat Terverifikasi, dan Dinas Luar) untuk **Pemerintah Desa Neglasari, Kecamatan Jatiwaras, Kabupaten Tasikmalaya**.
 
-Dibangun menggunakan **PHP Native (PDO Prepared Statement) + MySQL + Tailwind CSS** dengan struktur file modular (< 300 baris per file) agar ringan di-hosting dan mudah di-debug.
+Dibangun menggunakan **PHP Native (PDO Prepared Statement) + MySQL + Tailwind CSS** dengan struktur file modular agar ringan di-hosting dan mudah dikelola oleh Operator Desa.
 
-## Panduan Instalasi Langkah demi Langkah (XAMPP)
+## Panduan Instalasi (XAMPP / Hosting)
 
-1. **Install & Jalankan XAMPP**
-   - Buka **XAMPP Control Panel**.
-   - Klik **Start** pada layanan **Apache** dan **MySQL**.
-2. **Lokasi Folder Proyek (Disk D)**
-   - Proyek tersimpan di direktori `D:\xampp\htdocs\siabdes`.
-3. **Import Database**
-   - Buka browser dan akses `http://localhost/phpmyadmin`.
-   - Klik tab **Import** -> pilih file `database.sql` di dalam folder `siabdes`.
-   - Klik **Go / Import** di bagian bawah. Database `siabdes_neglasari` beserta tabel dan data dummy otomatis dibuat.
-4. **Cek Koneksi Database (Opsional)**
-   - Buka `config/koneksi.php`. Secara default konfigurasi sudah sesuai standar XAMPP (`host: localhost`, `user: root`, `pass: ""`, `db: siabdes_neglasari`).
-5. **Jalankan Aplikasi**
-   - Buka browser dan akses: `http://localhost/siabdes`
+1. **Jalankan Apache & MySQL**
+   - Buka **XAMPP Control Panel** lalu klik **Start** pada **Apache** dan **MySQL**.
+2. **Lokasi Folder Proyek**
+   - `D:\xampp\htdocs\siabdes`
+3. **Import Database Produksi (Bersih Tanpa Data Demo)**
+   - Buka `http://localhost/phpmyadmin` → tab **Import** → pilih file `database.sql` → klik **Go / Import**.
+   - Database `siabdes_neglasari` dibuat bersih dengan 7 tabel lengkap, 1 akun **Admin awal**, dan koordinat resmi **Kantor Kepala Desa Neglasari** (`-7.46684070, 108.22251010`).
+4. **Akses Aplikasi**
+   - Buka browser ke `http://localhost/siabdes`
 
-## Akun Demo (Data Dummy)
+## Langkah Awal Penggunaan Produksi
 
-Semua akun dummy menggunakan password: **`password`**
+Login pertama kali menggunakan akun Admin awal:
+- **Username:** `admin`
+- **Password awal:** `password`
 
-| Role | Username | Nama | Keterangan |
-|---|---|---|---|
-| Admin / Operator Desa | `admin` | Ahmad Fauzi | Akses penuh (Pegawai, Jadwal, Import Fingerprint, Approve, Laporan) |
-| Kepala Desa | `kades` | H. Asep Suryana, S.IP | Akses Dashboard, Approve/Tolak Manual, Pegawai, Laporan |
-| Pegawai (Contoh Tangan Luka) | `kadus2` | Hendra Wijaya | Contoh pegawai dengan luka tangan yang menggunakan Absen Manual |
-| Pegawai Lain | `sekdes`, `kaur_keu`, `kaur_umum`, `kadus1`, `staff1` | Perangkat Desa Neglasari | Akun pegawai lainnya |
+**Yang wajib dilakukan setelah login pertama:**
+1. Buka menu **Data Pegawai** (`pages/pegawai.php`) → klik **Edit** pada akun `Admin Desa Neglasari` untuk mengganti **NIPD asli, Nama asli, Pas Foto Formal, dan Password baru yang kuat**.
+2. Klik **+ Tambah Pegawai** untuk memasukkan seluruh data sungguhan perangkat desa (**Kepala Desa, Sekdes, Kaur, Kadus, Staff**) beserta **Fingerprint ID** dan **Pas Foto Formal**.
+3. Cek menu **Jadwal & Radius Kantor** (`pages/jadwal.php`) untuk memastikan jam masuk/pulang, hari kerja, dan radius GPS sesuai kebijakan kantor desa.
 
-## Catatan Pengujian GPS di Localhost
+## Fitur Utama SIABDES
 
-- Pada `http://localhost`, browser modern mengizinkan Geolocation API (GPS).
-- Login sebagai `admin` -> buka menu **Jadwal & Radius Kantor** (`pages/jadwal.php`) -> klik **"Ambil Lokasi Saya Saat Ini"** -> **Simpan**. Dengan begitu, lokasi Anda saat pengujian otomatis berada di dalam radius Kantor Desa Neglasari.
-- Untuk mengetes **Import Fingerprint**, buka `pages/fingerprint_import.php` lalu unggah file contoh `assets/uploads/fingerprint/sample_zkteco.csv`.
+- **Absensi Hybrid Lengkap:** Import Fingerprint (CSV/XLSX/TXT), Absen QR Code Dinamis (refresh 30 detik), Absen Manual Darurat (GPS + Selfie + Bukti + Approval), dan Dinas Luar / Tugas Luar Kota.
+- **Jam Live WIB Real-Time (`components/jam.php`):** Sinkron waktu server `Asia/Jakarta` + status live *Jam Kerja Berlangsung / Di Luar Jam Kerja*.
+- **Jadwal Sholat Otomatis + Display Masjid (`jadwal_sholat.php`, `components/jadwal_sholat_widget.php`):** API Aladhan (Tasikmalaya, metode Kemenag RI / 20), hitung mundur sholat berikutnya, serta fallback manual Admin saat offline. Lokasi dapat diubah di `config/jadwal_sholat_config.php`.
+- **Grafik Tren Kehadiran & Status Hari Ini (`components/grafik_kehadiran.php`):** Grafik area 7/14/30 hari + donut status harian berbasis SVG siap offline.
+- **Nuansa Profil Desa Sunda & Responsif Lintas Perangkat:** Sambutan Basa Sunda Lemes otomatis sesuai waktu, latar foto asli Kantor Desa Neglasari, serta navigasi bawah khusus HP & sidebar sticky di laptop.
+- **Batas Unggah File hingga 50 MB** untuk pas foto, bukti absensi, surat tugas (PDF/gambar), dan file export fingerprint.
 
-## Cara Mengganti Merk Mesin Fingerprint Nanti
+## Cara Mengganti Merk Mesin Fingerprint
 
-Buka file `config/fingerprint_config.php`, lalu ubah baris `'active_brand'` sesuai merk alat yang digunakan (`zkteco`, `fingerspot`, `solution`, atau `custom`). Kode utama tidak perlu diubah.
-
-## Fitur Tambahan Terbaru (Desa Neglasari, Kec. Jatiwaras, Kab. Tasikmalaya)
-
-- **Jam Live WIB Real-Time (`components/jam.php`)**: Sinkron waktu server `Asia/Jakarta` + status live *Jam Kerja Berlangsung / Di Luar Jam Kerja* di Dashboard, Absen, Laporan, Jadwal Sholat, dan Login.
-- **Jadwal Sholat Otomatis + Display Masjid (`jadwal_sholat.php`, `components/jadwal_sholat_widget.php`)**: Terhubung ke API Aladhan (Tasikmalaya, metode Kemenag RI / 20), highlight hitung mundur sholat berikutnya, serta fallback manual Admin saat offline. Lokasi dapat diubah melalui `config/jadwal_sholat_config.php`.
-- **Nuansa Profil Desa Sunda & Foto Kantor Desa**: Sambutan dinamis khas Sunda (*Sampurasun, Wilujeng Sumping — Wilujeng Enjing/Siang/Sonten/Wengi*) dan latar foto asli Kantor Desa Neglasari (`assets/img/kantor_desa_neglasari.jpg`).
-- **Pas Foto Profil Formal Pegawai (Khusus Admin)**: Pendaftaran mandiri dinonaktifkan demi keamanan; hanya Admin Desa yang dapat menambah pegawai baru beserta pas foto formal latar biru/merah melalui menu Data Pegawai (`pages/pegawai_tambah.php`).
-- **Grafik Tren Kehadiran & Status Hari Ini (`components/grafik_kehadiran.php`)**: Grafik area persentase kehadiran 7/14/30 hari terakhir + grafik donut distribusi status hari ini (berbasis SVG siap offline) serta tabel daftar absensi hari ini dengan pencarian dan filter status di Dashboard.
+Buka `config/fingerprint_config.php`, lalu ubah baris `'active_brand'` sesuai merk alat (`zkteco`, `fingerspot`, `solution`, atau `custom`).
 
 Selengkapnya baca dokumentasi lengkap di **[DOKUMENTASI_FITUR.md](DOKUMENTASI_FITUR.md)**.

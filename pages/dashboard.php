@@ -127,56 +127,72 @@ require_once __DIR__ . '/layout_header.php';
          style="background-image: url('<?= e($bgKantorUrl) ?>');"></div>
     <div class="absolute inset-0 bg-gradient-to-r from-emerald-950/95 via-emerald-900/85 to-emerald-950/65"></div>
 
-    <div class="relative z-10 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-        <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+    <div class="relative z-10 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4">
             <!-- Pas Foto Profil Formal Pegawai -->
-            <?= renderAvatarProfil($currentUser['foto_profil'] ?? null, $currentUser['nama'], 'h-16 w-16 sm:h-20 sm:w-20', 'text-xl') ?>
+            <?= renderAvatarProfil($currentUser['foto_profil'] ?? null, $currentUser['nama'], 'h-16 w-16 sm:h-24 sm:w-24', 'text-xl sm:text-2xl') ?>
 
             <div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-300 text-[11px] font-bold uppercase tracking-wider">
+                    <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-300 text-[11px] sm:text-xs font-bold uppercase tracking-wider">
                         <?= e($sunda['pembuka']) ?>
                     </span>
-                    <span class="text-[11px] text-emerald-200 font-medium">
+                    <span class="text-xs sm:text-sm text-emerald-100 font-medium">
                         Desa Neglasari &bull; Kec. Jatiwaras, Kab. Tasikmalaya
                     </span>
                 </div>
-                <h3 class="text-xl sm:text-2xl font-extrabold mt-1.5 drop-shadow">
+                <h3 class="text-xl sm:text-3xl font-extrabold mt-1.5 sm:mt-2 drop-shadow leading-snug">
                     <?= e($sunda['waktu']) ?>, <?= e($currentUser['nama']) ?>
                 </h3>
-                <p class="text-xs text-emerald-100/95 mt-1 max-w-2xl leading-relaxed">
+                <p class="text-xs sm:text-sm text-emerald-50 mt-1 sm:mt-1.5 max-w-2xl leading-relaxed">
                     <?= e($sunda['doa']) ?>
                 </p>
-                <p class="text-[11px] text-emerald-200/90 mt-2">
+                <p class="text-xs sm:text-sm text-emerald-100 mt-2">
                     Jam Kerja Aktif: <strong class="text-white"><?= e(substr($jadwal['jam_masuk'], 0, 5)) ?> - <?= e(substr($jadwal['jam_pulang'], 0, 5)) ?> WIB</strong>
-                    (Toleransi Telat <?= (int)$jadwal['toleransi_telat'] ?> menit &bull; Hari Kerja: <?= e($jadwal['hari_kerja']) ?>)
+                    <span class="block sm:inline">(Toleransi Telat <?= (int)$jadwal['toleransi_telat'] ?> menit &bull; Hari Kerja: <?= e(formatHariKerja($jadwal['hari_kerja'])) ?>)</span>
                 </p>
             </div>
         </div>
 
-        <div class="flex flex-wrap gap-2 shrink-0">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-2.5 shrink-0 w-full lg:w-auto">
             <a href="<?= e(url('pages/qr_absen.php')) ?>"
-               class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-extrabold shadow transition">
-                Absen QR Code
+               class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs sm:text-sm font-bold shadow transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 3h3m3 0h-3m0 0v3m0-3v-3" />
+                </svg>
+                <span>Absen QR Code</span>
             </a>
             <a href="<?= e(url('pages/absen_manual.php')) ?>"
-               class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-extrabold shadow transition">
-                Absen Manual Darurat
+               class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs sm:text-sm font-bold shadow transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>Absen Manual</span>
             </a>
             <a href="<?= e(url('pages/dinas_luar.php')) ?>"
-               class="px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-extrabold shadow transition">
-                Dinas Luar
+               class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs sm:text-sm font-bold shadow transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                <span>Dinas Luar</span>
             </a>
             <?php if ($isAdminOrKades): ?>
                 <a href="<?= e(url('pages/qr_display.php')) ?>"
-                   class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white border border-white/25 text-xs font-semibold transition">
-                    Display QR Kantor
+                   class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white border border-white/25 text-xs sm:text-sm font-semibold transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    <span>Display QR</span>
                 </a>
             <?php endif; ?>
             <?php if ($currentUser['role'] === 'admin'): ?>
                 <a href="<?= e(url('pages/fingerprint_import.php')) ?>"
-                   class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white border border-white/25 text-xs font-semibold transition">
-                    Import Fingerprint
+                   class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white border border-white/25 text-xs sm:text-sm font-semibold transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07" />
+                    </svg>
+                    <span>Import Fingerprint</span>
                 </a>
             <?php endif; ?>
         </div>
@@ -188,61 +204,61 @@ require_once __DIR__ . '/layout_header.php';
 <?php include __DIR__ . '/../components/jadwal_sholat_widget.php'; ?>
 
 <?php if ($isAdminOrKades): ?>
-    <!-- Kartu Statistik KPI Admin / Kepala Desa -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <div class="flex items-center gap-2.5 text-xs font-semibold text-slate-500">
-                <span class="h-7 w-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+    <!-- Kartu Statistik KPI Admin / Kepala Desa (2x2 di HP, 4 kolom di Laptop) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <div class="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-600">
+                <span class="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.87M9 20H4v-2a4 4 0 015-3.87m6-4a4 4 0 11-8 0 4 4 0 018 0zm6 2a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
                 </span>
-                <span>Total Pegawai</span>
+                <span class="leading-tight">Total Pegawai</span>
             </div>
-            <div class="text-3xl font-extrabold text-slate-800 mt-3"><?= str_pad((string)$totalPegawai, 2, '0', STR_PAD_LEFT) ?></div>
-            <div class="text-xs text-slate-400 mt-1">Perangkat desa aktif</div>
+            <div class="text-3xl sm:text-4xl font-extrabold text-slate-800 mt-2.5 sm:mt-3"><?= str_pad((string)$totalPegawai, 2, '0', STR_PAD_LEFT) ?></div>
+            <div class="text-xs sm:text-sm text-slate-500 mt-1">Perangkat desa aktif</div>
         </div>
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <div class="flex items-center gap-2.5 text-xs font-semibold text-slate-500">
-                <span class="h-7 w-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+        <div class="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-600">
+                <span class="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                 </span>
-                <span>Tepat Waktu</span>
+                <span class="leading-tight">Tepat Waktu</span>
             </div>
-            <div class="text-3xl font-extrabold text-slate-800 mt-3"><?= str_pad((string)$tepatWaktuHariIni, 2, '0', STR_PAD_LEFT) ?></div>
-            <div class="text-xs text-emerald-700 font-medium mt-1"><?= $persenTepat ?>% dari total pegawai</div>
+            <div class="text-3xl sm:text-4xl font-extrabold text-slate-800 mt-2.5 sm:mt-3"><?= str_pad((string)$tepatWaktuHariIni, 2, '0', STR_PAD_LEFT) ?></div>
+            <div class="text-xs sm:text-sm text-emerald-700 font-semibold mt-1"><?= $persenTepat ?>% dari total</div>
         </div>
 
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <div class="flex items-center gap-2.5 text-xs font-semibold text-slate-500">
-                <span class="h-7 w-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+        <div class="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-600">
+                <span class="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                 </span>
-                <span>Terlambat</span>
+                <span class="leading-tight">Terlambat</span>
             </div>
-            <div class="text-3xl font-extrabold text-slate-800 mt-3"><?= str_pad((string)$telatHariIni, 2, '0', STR_PAD_LEFT) ?></div>
-            <div class="text-xs text-amber-700 font-medium mt-1"><?= $persenTelat ?>% dari total pegawai</div>
+            <div class="text-3xl sm:text-4xl font-extrabold text-slate-800 mt-2.5 sm:mt-3"><?= str_pad((string)$telatHariIni, 2, '0', STR_PAD_LEFT) ?></div>
+            <div class="text-xs sm:text-sm text-amber-700 font-semibold mt-1"><?= $persenTelat ?>% dari total</div>
         </div>
 
         <a href="<?= e(url('pages/absen_manual_approve.php?status=MENUNGGU')) ?>"
-           class="bg-white hover:bg-rose-50/40 rounded-2xl p-5 border border-slate-200 hover:border-rose-200 shadow-sm transition block">
-            <div class="flex items-center gap-2.5 text-xs font-semibold text-slate-500">
-                <span class="h-7 w-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+           class="bg-white hover:bg-rose-50/40 rounded-2xl p-3.5 sm:p-5 border border-slate-200 hover:border-rose-200 shadow-sm transition block">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-600">
+                <span class="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18.5h16.7a1 1 0 00.86-1.64l-7.5-13a1 1 0 00-1.72 0z" />
                     </svg>
                 </span>
-                <span>Pending / Belum Hadir</span>
+                <span class="leading-tight">Belum / Pending</span>
             </div>
-            <div class="text-3xl font-extrabold text-slate-800 mt-3"><?= str_pad((string)($pendingTodayCount + $belumHadirHariIni), 2, '0', STR_PAD_LEFT) ?></div>
-            <div class="text-xs text-slate-500 mt-1">
+            <div class="text-3xl sm:text-4xl font-extrabold text-slate-800 mt-2.5 sm:mt-3"><?= str_pad((string)($pendingTodayCount + $belumHadirHariIni), 2, '0', STR_PAD_LEFT) ?></div>
+            <div class="text-[11px] sm:text-sm text-slate-600 mt-1 leading-snug">
                 <strong class="text-blue-600"><?= $pendingManual ?> manual</strong> &bull;
-                <strong class="text-indigo-600"><?= $pendingDinas ?> dinas luar</strong> &bull;
-                <?= $belumHadirHariIni ?> belum hadir
+                <strong class="text-indigo-600"><?= $pendingDinas ?> DL</strong> &bull;
+                <?= $belumHadirHariIni ?> belum
             </div>
         </a>
     </div>
@@ -314,18 +330,18 @@ require_once __DIR__ . '/layout_header.php';
 
     <!-- Daftar Absensi Hari Ini (Lengkap dengan Pencarian, Filter Status, & Ekspor) -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
-                <h4 class="text-base font-bold text-slate-800">Daftar Absensi Hari Ini</h4>
-                <p class="text-xs text-slate-500 mt-0.5"><?= e(formatTanggalIndo($hariIni)) ?></p>
+                <h4 class="text-base sm:text-lg font-extrabold text-slate-800">Daftar Absensi Hari Ini</h4>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5"><?= e(formatTanggalIndo($hariIni)) ?> <span class="sm:hidden text-emerald-700">&bull; Geser tabel &rarr;</span></p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="relative">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto">
+                <div class="col-span-2 sm:col-span-1">
                     <input type="text" id="dash-search-pegawai" placeholder="Cari pegawai..."
-                           class="pl-3.5 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500 w-44 sm:w-52">
+                           class="w-full sm:w-52 pl-3.5 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
                 <select id="dash-filter-status"
-                        class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500">
+                        class="w-full sm:w-auto px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500">
                     <option value="">Semua status</option>
                     <option value="TEPAT_WAKTU">Tepat waktu</option>
                     <option value="TERLAMBAT">Terlambat</option>
@@ -333,22 +349,22 @@ require_once __DIR__ . '/layout_header.php';
                     <option value="BELUM">Belum hadir</option>
                 </select>
                 <a href="<?= e(url('laporan/laporan_export.php?format=excel&dari=' . urlencode($hariIni) . '&sampai=' . urlencode($hariIni))) ?>"
-                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+                   class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 transition">
                     Ekspor
                 </a>
             </div>
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left">
-                <thead class="bg-slate-50/80 text-slate-500 text-xs border-b border-slate-200">
+            <table class="w-full min-w-[660px] text-sm text-left">
+                <thead class="bg-slate-50/80 text-slate-600 text-xs sm:text-sm border-b border-slate-200">
                     <tr>
-                        <th class="px-5 py-3 font-semibold">Nama pegawai</th>
-                        <th class="px-4 py-3 font-semibold">Jabatan</th>
-                        <th class="px-4 py-3 font-semibold">Jam masuk</th>
-                        <th class="px-4 py-3 font-semibold">Jam pulang</th>
-                        <th class="px-4 py-3 font-semibold">Metode</th>
-                        <th class="px-5 py-3 font-semibold text-right">Status</th>
+                        <th class="px-5 py-3.5 font-bold">Nama pegawai</th>
+                        <th class="px-4 py-3.5 font-bold">Jabatan</th>
+                        <th class="px-4 py-3.5 font-bold">Jam masuk</th>
+                        <th class="px-4 py-3.5 font-bold">Jam pulang</th>
+                        <th class="px-4 py-3.5 font-bold">Metode</th>
+                        <th class="px-5 py-3.5 font-bold text-right">Status</th>
                     </tr>
                 </thead>
                 <tbody id="dash-today-tbody" class="divide-y divide-slate-100">
@@ -382,28 +398,28 @@ require_once __DIR__ . '/layout_header.php';
                             data-status="<?= e($stKey) ?>">
                             <td class="px-5 py-3.5">
                                 <div class="flex items-center gap-3">
-                                    <?= renderAvatarProfil($row['foto_profil'] ?? null, $row['nama'], 'h-9 w-9', 'text-xs') ?>
-                                    <span class="font-semibold text-slate-800 text-xs sm:text-sm"><?= e($row['nama']) ?></span>
+                                    <?= renderAvatarProfil($row['foto_profil'] ?? null, $row['nama'], 'h-10 w-10', 'text-sm') ?>
+                                    <span class="font-bold text-slate-800 text-sm sm:text-base"><?= e($row['nama']) ?></span>
                                 </div>
                             </td>
-                            <td class="px-4 py-3.5 text-xs text-slate-500"><?= e($jabTampil) ?></td>
-                            <td class="px-4 py-3.5 font-mono text-xs font-semibold text-slate-700">
+                            <td class="px-4 py-3.5 text-sm text-slate-600"><?= e($jabTampil) ?></td>
+                            <td class="px-4 py-3.5 font-mono text-sm font-bold text-slate-800">
                                 <?= !empty($row['jam_masuk']) ? e(substr((string)$row['jam_masuk'], 0, 5)) : '&mdash;' ?>
                             </td>
-                            <td class="px-4 py-3.5 font-mono text-xs font-semibold text-slate-700">
+                            <td class="px-4 py-3.5 font-mono text-sm font-bold text-slate-800">
                                 <?= !empty($row['jam_pulang']) ? e(substr((string)$row['jam_pulang'], 0, 5)) : '&mdash;' ?>
                             </td>
                             <td class="px-4 py-3.5 text-xs">
                                 <?php if (!empty($row['metode'])): ?>
                                     <?php $mInfo = infoMetodeAbsensi($row['metode']); ?>
-                                    <span class="px-2 py-0.5 rounded-full border font-bold text-[10px] <?= $mInfo['badgeClass'] ?>"><?= e($mInfo['label']) ?></span>
+                                    <span class="px-2.5 py-1 rounded-full border font-bold text-xs <?= $mInfo['badgeClass'] ?>"><?= e($mInfo['label']) ?></span>
                                 <?php else: ?>
                                     <span class="text-slate-400">&mdash;</span>
                                 <?php endif; ?>
                             </td>
                             <td class="px-5 py-3.5 text-right whitespace-nowrap">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border <?= $stBadge ?>">
-                                    <span class="h-1.5 w-1.5 rounded-full <?= $stDot ?>"></span>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border <?= $stBadge ?>">
+                                    <span class="h-2 w-2 rounded-full <?= $stDot ?>"></span>
                                     <?= e($stLabel) ?>
                                 </span>
                             </td>
