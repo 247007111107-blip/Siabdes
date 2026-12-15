@@ -12,7 +12,7 @@ Dibangun menggunakan **PHP Native (PDO Prepared Statement) + MySQL + Tailwind CS
    - `D:\xampp\htdocs\siabdes`
 3. **Import Database Produksi (Bersih Tanpa Data Demo)**
    - Buka `http://localhost/phpmyadmin` → tab **Import** → pilih file `database.sql` → klik **Go / Import**.
-   - Database `siabdes_neglasari` dibuat bersih dengan 7 tabel lengkap, 1 akun **Admin awal**, dan koordinat resmi **Kantor Kepala Desa Neglasari** (`-7.46684070, 108.22251010`).
+   - Database `siabdes_neglasari` dibuat bersih dengan 11 tabel lengkap, 1 akun **Admin awal**, dan koordinat resmi **Kantor Kepala Desa Neglasari** (`-7.46684070, 108.22251010`).
 4. **Akses Aplikasi**
    - Buka browser ke `http://localhost/siabdes`
 
@@ -24,7 +24,7 @@ Login pertama kali menggunakan akun Admin awal:
 
 **Yang wajib dilakukan setelah login pertama:**
 1. Buka menu **Data Pegawai** (`pages/pegawai.php`) → klik **Edit** pada akun `Admin Desa Neglasari` untuk mengganti **NIPD asli, Nama asli, Pas Foto Formal, dan Password baru yang kuat**.
-2. Klik **+ Tambah Pegawai** untuk memasukkan seluruh data sungguhan perangkat desa (**Kepala Desa, Sekdes, Kaur, Kadus, Staff**) beserta **Fingerprint ID** dan **Pas Foto Formal**.
+2. Klik **+ Tambah Pegawai** untuk memasukkan seluruh data sungguhan perangkat desa (**Kepala Desa, Sekdes, Kaur, Kadus, Staff**) beserta **NIPD** dan **Pas Foto Formal** (data tambahan seperti rincian jabatan, No. HP, alamat, dan password juga dapat dilengkapi sendiri oleh pegawai melalui menu **Profil Saya**).
 3. Cek menu **Jadwal & Radius Kantor** (`pages/jadwal.php`) untuk memastikan jam masuk/pulang, hari kerja, dan radius GPS sesuai kebijakan kantor desa.
 
 ## Fitur Utama SIABDES
@@ -35,9 +35,11 @@ Login pertama kali menggunakan akun Admin awal:
 - **Grafik Tren Kehadiran & Status Hari Ini (`components/grafik_kehadiran.php`):** Grafik area 7/14/30 hari + donut status harian berbasis SVG siap offline.
 - **Nuansa Profil Desa Sunda & Responsif Lintas Perangkat:** Sambutan Basa Sunda Lemes otomatis sesuai waktu, latar foto asli Kantor Desa Neglasari, serta navigasi bawah khusus HP & sidebar sticky di laptop.
 - **Batas Unggah File hingga 50 MB** untuk pas foto, bukti absensi, surat tugas (PDF/gambar), dan file export fingerprint.
+- **Izin/Sakit/Cuti, Kalender Hari Libur, & Rekap Bulanan (`pages/izin_cuti.php`, `pages/hari_libur.php`, `laporan/laporan.php`):** Pengajuan izin/cuti terverifikasi, pengecualian hari libur nasional/desa, dan rekap disiplin bulanan per pegawai (Web, Excel, PDF).
+- **Profil Mandiri, Rate Limit Login, Audit Log, & Proteksi Upload (`pages/profil_saya.php`, `pages/audit_log.php`, `proses/lihat_file.php`):** Lengkapi data profil & ganti password mandiri (dengan tombol lihat password), kunci sementara 5 menit setelah 5x salah password, pencatatan aktivitas admin/verifikator, serta proxy file terautentikasi.
 
 ## Cara Mengganti Merk Mesin Fingerprint
 
-Buka `config/fingerprint_config.php`, lalu ubah baris `'active_brand'` sesuai merk alat (`zkteco`, `fingerspot`, `solution`, atau `custom`).
+Buka `config/fingerprint_config.php`, lalu ubah baris `'active_brand'` sesuai merk alat yang digunakan (`zkteco`, `fingerspot`, `solution`, atau `custom`). Kode utama tidak perlu diubah.
 
 Selengkapnya baca dokumentasi lengkap di **[DOKUMENTASI_FITUR.md](DOKUMENTASI_FITUR.md)**.

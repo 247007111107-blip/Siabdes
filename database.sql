@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS `jadwal_kerja` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ==========================================================
--- 3. TABEL ABSENSI (Rekap kehadiran sah: FINGERPRINT, QR_CODE, MANUAL, DINAS_LUAR)
+-- 3. TABEL ABSENSI (Rekap kehadiran sah)
 -- ==========================================================
 CREATE TABLE IF NOT EXISTS `absensi` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -57,9 +57,9 @@ CREATE TABLE IF NOT EXISTS `absensi` (
     `tanggal` DATE NOT NULL,
     `jam_masuk` TIME DEFAULT NULL,
     `jam_pulang` TIME DEFAULT NULL,
-    `metode` ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR') NOT NULL DEFAULT 'FINGERPRINT',
-    `metode_pulang` ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR') DEFAULT NULL,
-    `status_kehadiran` ENUM('TEPAT_WAKTU', 'TERLAMBAT', 'TIDAK_HADIR') NOT NULL DEFAULT 'TEPAT_WAKTU',
+    `metode` ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR', 'IZIN', 'SAKIT', 'CUTI') NOT NULL DEFAULT 'FINGERPRINT',
+    `metode_pulang` ENUM('FINGERPRINT', 'MANUAL', 'QR_CODE', 'DINAS_LUAR', 'IZIN', 'SAKIT', 'CUTI') DEFAULT NULL,
+    `status_kehadiran` ENUM('TEPAT_WAKTU', 'TERLAMBAT', 'TIDAK_HADIR', 'IZIN', 'SAKIT', 'CUTI') NOT NULL DEFAULT 'TEPAT_WAKTU',
     `menit_terlambat` INT NOT NULL DEFAULT 0,
     `keterangan` TEXT DEFAULT NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -159,6 +159,70 @@ CREATE TABLE IF NOT EXISTS `qr_tokens` (
     KEY `idx_qr_expires` (`expires_at`),
     KEY `idx_qr_tanggal` (`tanggal`),
     CONSTRAINT `fk_qr_creator` FOREIGN KEY (`created_by`) REFERENCES `pegawai`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ==========================================================
+-- 8. TABEL IZIN / SAKIT / CUTI
+-- ==========================================================
+CREATE TABLE IF NOT EXISTS `izin_cuti` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `pegawai_id` INT NOT NULL,
+    `jenis` ENUM('IZIN', 'SAKIT', 'CUTI') NOT NULL,
+    `tanggal_mulai` DATE NOT NULL,
+    `tanggal_selesai` DATE NOT NULL,
+    `alasan` TEXT NOT NULL,
+    `lampiran` VARCHAR(255) DEFAULT NULL,
+    `status_approval` ENUM('MENUNGGU', 'DISETUJUI', 'DITOLAK') NOT NULL DEFAULT 'MENUNGGU',
+    `approved_by` INT DEFAULT NULL,
+    `catatan_approval` TEXT DEFAULT NULL,
+    `approved_at` DATETIME DEFAULT NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY `idx_ic_status` (`status_approval`),
+    KEY `idx_ic_tanggal` (`tanggal_mulai`, `tanggal_selesai`),
+    CONSTRAINT `fk_ic_pegawai` FOREIGN KEY (`pegawai_id`) REFERENCES `pegawai`(`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_ic_approver` FOREIGN KEY (`approved_by`) REFERENCES `pegawai`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ==========================================================
+-- 9. TABEL HARI LIBUR NASIONAL / LIBUR DESA
+-- ==========================================================
+CREATE TABLE IF NOT EXISTS `hari_libur` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `tanggal` DATE NOT NULL UNIQUE,
+    `keterangan` VARCHAR(150) NOT NULL,
+    `jenis` ENUM('NASIONAL', 'CUTI_BERSAMA', 'DESA') NOT NULL DEFAULT 'NASIONAL',
+    `created_by` INT DEFAULT NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT `fk_libur_creator` FOREIGN KEY (`created_by`) REFERENCES `pegawai`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ==========================================================
+-- 10. TABEL LOGIN ATTEMPTS (Proteksi Brute-Force Login)
+-- ==========================================================
+CREATE TABLE IF NOT EXISTS `login_attempts` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `identifier` VARCHAR(100) NOT NULL,
+    `ip_address` VARCHAR(45) NOT NULL,
+    `failed_count` INT NOT NULL DEFAULT 0,
+    `last_failed_at` DATETIME DEFAULT NULL,
+    `locked_until` DATETIME DEFAULT NULL,
+    UNIQUE KEY `uniq_login_attempt` (`identifier`, `ip_address`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ==========================================================
+-- 11. TABEL AUDIT LOG AKTIVITAS ADMIN & VERIFIKATOR
+-- ==========================================================
+CREATE TABLE IF NOT EXISTS `audit_log` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT DEFAULT NULL,
+    `user_nama` VARCHAR(100) NOT NULL,
+    `aksi` VARCHAR(80) NOT NULL,
+    `target` VARCHAR(120) DEFAULT NULL,
+    `detail` TEXT DEFAULT NULL,
+    `ip_address` VARCHAR(45) DEFAULT NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY `idx_audit_created` (`created_at`),
+    KEY `idx_audit_aksi` (`aksi`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ==========================================================

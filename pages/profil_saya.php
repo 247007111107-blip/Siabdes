@@ -8,7 +8,7 @@ $currentUser = requireLogin();
 ensureFotoProfilColumn($pdo);
 
 $pageTitle  = 'Lengkapi / Edit Data Saya';
-$activeMenu = 'pegawai';
+$activeMenu = 'profil';
 
 $stmt = $pdo->prepare('SELECT * FROM pegawai WHERE id = :id LIMIT 1');
 $stmt->execute([':id' => (int)$currentUser['id']]);

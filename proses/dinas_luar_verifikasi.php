@@ -132,6 +132,7 @@ try {
     }
 
     $pdo->commit();
+    catatAudit($pdo, $currentUser, 'VERIFIKASI_DINAS_LUAR', "ID {$id} (Pegawai {$pengajuan['pegawai_id']})", "{$statusBaru} ({$pengajuan['tujuan_instansi']} {$pengajuan['tanggal_mulai']} s/d {$pengajuan['tanggal_selesai']}): {$catatan}");
     setFlash(
         'success',
         $aksi === 'APPROVE'

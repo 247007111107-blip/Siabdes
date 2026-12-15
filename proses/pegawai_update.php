@@ -123,5 +123,6 @@ if (isset($_SESSION['user']['id']) && (int)$_SESSION['user']['id'] === $id) {
     }
 }
 
+catatAudit($pdo, $currentUser, 'EDIT_PEGAWAI', $nama, "ID: {$id}, Role: {$role}, Status Aktif: {$statusAktif}");
 setFlash('success', 'Data pegawai "' . $nama . '" berhasil diperbarui.');
 redirect('pages/pegawai.php');

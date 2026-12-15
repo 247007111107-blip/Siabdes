@@ -15,15 +15,15 @@ if (!array_key_exists('foto_profil', $currentUser)) {
     $_SESSION['user']['foto_profil'] = $currentUser['foto_profil'];
 }
 
-// Hitung pengajuan manual & dinas luar pending untuk badge notifikasi Admin & Kepala Desa
+// Hitung pengajuan pending untuk badge notifikasi Admin & Kepala Desa
 $pendingManualCount = 0;
 $pendingDinasCount  = 0;
+$pendingIzinCount   = 0;
 if (in_array($currentUser['role'], ['admin', 'kepala_desa'], true)) {
-    ensureDinasLuarSchema($pdo);
-    $stmtPending = $pdo->query("SELECT COUNT(*) FROM absensi_manual WHERE status_approval = 'MENUNGGU'");
-    $pendingManualCount = (int)$stmtPending->fetchColumn();
-    $stmtPendingDl = $pdo->query("SELECT COUNT(*) FROM dinas_luar WHERE status_approval = 'MENUNGGU'");
-    $pendingDinasCount = (int)$stmtPendingDl->fetchColumn();
+    ensureExtendedSchema($pdo);
+    $pendingManualCount = (int)$pdo->query("SELECT COUNT(*) FROM absensi_manual WHERE status_approval = 'MENUNGGU'")->fetchColumn();
+    $pendingDinasCount  = (int)$pdo->query("SELECT COUNT(*) FROM dinas_luar WHERE status_approval = 'MENUNGGU'")->fetchColumn();
+    $pendingIzinCount   = (int)$pdo->query("SELECT COUNT(*) FROM izin_cuti WHERE status_approval = 'MENUNGGU'")->fetchColumn();
 }
 
 // Kumpulan ikon SVG tiap fitur + warna aksen halaman untuk Sidebar & Header Navbar
@@ -34,13 +34,18 @@ $menuIcons = [
     'qr_absen'      => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 3h3m3 0h-3m0 0v3m0-3v-3" /></svg>',
     'absen_manual'  => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>',
     'dinas_luar'    => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>',
+    'izin_cuti'     => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>',
+    'hari_libur'    => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>',
     'qr_display'    => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>',
     'absen_approve' => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>',
     'dinas_approve' => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>',
+    'izin_approve'  => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>',
     'fingerprint'   => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" /></svg>',
     'pegawai'       => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.87M9 20H4v-2a4 4 0 015-3.87m6-4a4 4 0 11-8 0 4 4 0 018 0zm6 2a3 3 0 11-6 0 3 3 0 016 0z" /></svg>',
     'jadwal'        => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>',
     'laporan'       => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>',
+    'audit_log'     => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>',
+    'profil'        => '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>',
 ];
 
 $headerBadgeColors = [
@@ -50,13 +55,18 @@ $headerBadgeColors = [
     'qr_absen'      => 'from-sky-500 to-blue-600',
     'absen_manual'  => 'from-amber-500 to-amber-600',
     'dinas_luar'    => 'from-indigo-500 to-purple-600',
+    'izin_cuti'     => 'from-teal-500 to-emerald-600',
+    'hari_libur'    => 'from-rose-500 to-pink-600',
     'qr_display'    => 'from-cyan-500 to-sky-600',
     'absen_approve' => 'from-rose-500 to-amber-600',
     'dinas_approve' => 'from-indigo-600 to-blue-700',
+    'izin_approve'  => 'from-teal-600 to-cyan-700',
     'fingerprint'   => 'from-teal-600 to-emerald-700',
     'pegawai'       => 'from-emerald-600 to-cyan-700',
     'jadwal'        => 'from-amber-500 to-emerald-600',
     'laporan'       => 'from-sky-600 to-indigo-700',
+    'audit_log'     => 'from-slate-600 to-slate-800',
+    'profil'        => 'from-emerald-600 to-teal-700',
 ];
 $headerIconSvg   = $menuIcons[$activeMenu] ?? $menuIcons['dashboard'];
 $headerIconColor = $headerBadgeColors[$activeMenu] ?? 'from-emerald-600 to-teal-600';
@@ -158,6 +168,20 @@ $flash = getFlash();
                 </span>
                 <span class="text-[10px] px-2 py-0.5 rounded-md bg-indigo-400 text-indigo-950 font-extrabold shrink-0">DL</span>
             </a>
+            <a href="<?= e(url('pages/izin_cuti.php')) ?>" class="<?= $navClass('izin_cuti') ?>">
+                <span class="flex items-center gap-3 min-w-0">
+                    <span class="<?= $iconBoxClass('izin_cuti', 'bg-teal-400/20 text-teal-300') ?>"><?= $menuIcons['izin_cuti'] ?></span>
+                    <span class="truncate">Izin, Sakit &amp; Cuti</span>
+                </span>
+                <span class="text-[10px] px-2 py-0.5 rounded-md bg-teal-400 text-teal-950 font-extrabold shrink-0">IC</span>
+            </a>
+
+            <a href="<?= e(url('pages/hari_libur.php')) ?>" class="<?= $navClass('hari_libur') ?>">
+                <span class="flex items-center gap-3 min-w-0">
+                    <span class="<?= $iconBoxClass('hari_libur', 'bg-rose-400/20 text-rose-300') ?>"><?= $menuIcons['hari_libur'] ?></span>
+                    <span class="truncate">Kalender Libur</span>
+                </span>
+            </a>
 
             <?php if (in_array($currentUser['role'], ['admin', 'kepala_desa'], true)): ?>
                 <a href="<?= e(url('pages/qr_display.php')) ?>" class="<?= $navClass('qr_display') ?>">
@@ -184,6 +208,15 @@ $flash = getFlash();
                     </span>
                     <?php if ($pendingDinasCount > 0): ?>
                         <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500 text-white font-bold shrink-0"><?= $pendingDinasCount ?></span>
+                    <?php endif; ?>
+                </a>
+                <a href="<?= e(url('pages/izin_cuti_approve.php')) ?>" class="<?= $navClass('izin_approve') ?>">
+                    <span class="flex items-center gap-3 min-w-0">
+                        <span class="<?= $iconBoxClass('izin_approve', 'bg-teal-400/20 text-teal-300') ?>"><?= $menuIcons['izin_approve'] ?></span>
+                        <span class="truncate">Verifikasi Izin/Cuti</span>
+                    </span>
+                    <?php if ($pendingIzinCount > 0): ?>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-teal-500 text-white font-bold shrink-0"><?= $pendingIzinCount ?></span>
                     <?php endif; ?>
                 </a>
             <?php endif; ?>
@@ -226,7 +259,26 @@ $flash = getFlash();
                         <span class="truncate">Laporan &amp; Export</span>
                     </span>
                 </a>
+                <a href="<?= e(url('pages/audit_log.php')) ?>" class="<?= $navClass('audit_log') ?>">
+                    <span class="flex items-center gap-3 min-w-0">
+                        <span class="<?= $iconBoxClass('audit_log', 'bg-slate-400/20 text-slate-300') ?>"><?= $menuIcons['audit_log'] ?></span>
+                        <span class="truncate">Audit Log</span>
+                    </span>
+                </a>
             <?php endif; ?>
+
+            <div class="pt-3 pb-1 px-2 text-xs font-bold uppercase tracking-wider text-amber-300/90 flex items-center gap-2">
+                <span class="h-px flex-1 bg-emerald-800"></span>
+                <span>Akun Saya</span>
+                <span class="h-px flex-1 bg-emerald-800"></span>
+            </div>
+
+            <a href="<?= e(url('pages/profil_saya.php')) ?>" class="<?= $navClass('profil') ?>">
+                <span class="flex items-center gap-3 min-w-0">
+                    <span class="<?= $iconBoxClass('profil', 'bg-emerald-400/20 text-emerald-300') ?>"><?= $menuIcons['profil'] ?></span>
+                    <span class="truncate">Profil &amp; Password</span>
+                </span>
+            </a>
         </nav>
 
         <!-- Kartu Profil Pengguna & Tombol Keluar -->

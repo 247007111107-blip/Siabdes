@@ -144,41 +144,35 @@ Seluruh alur kerja disesuaikan dengan tata kelola administrasi resmi Kantor Desa
 |---|:---:|:---:|:---:|
 | Pendaftaran mandiri publik | Dihapus | Dihapus | Dihapus |
 | Tambah / Edit / Hapus Data Pegawai | Ya | Lihat saja | Tidak |
-| Pengaturan Jadwal Kerja & Radius GPS | Ya | Tidak | Tidak |
+| Pengaturan Jadwal Kerja, Radius GPS, & Hari Libur | Ya | Lihat Hari Libur | Lihat Hari Libur |
 | Import Data Mesin Fingerprint | Ya | Tidak | Tidak |
 | Edit Fallback Manual Jadwal Sholat | Ya | Tidak | Tidak |
 | Display QR Code Kantor (Kiosk) | Ya | Ya | Tidak |
-| Verifikasi (Approve/Tolak) Absen Manual | Ya *(selain milik sendiri)* | Ya *(selain milik sendiri)* | Tidak |
-| Laporan & Export Excel / PDF | Ya | Ya | Tidak |
-| Absen QR Code & Absen Manual Darurat | Ya | Ya | Ya |
+| Verifikasi Manual / Dinas Luar / Izin & Cuti | Ya *(selain milik sendiri)* | Ya *(selain milik sendiri)* | Tidak |
+| Laporan Harian, Rekap Bulanan, & Export Excel/PDF | Ya | Ya | Tidak |
+| Audit Log Aktivitas | Ya | Ya | Tidak |
+| Absen QR Code, Dinas Luar, Izin/Cuti, & Manual Darurat | Ya | Ya | Ya |
+| Profil & Ganti Password Mandiri | Ya | Ya | Ya |
 | Riwayat Absensi & Jadwal Sholat | Semua pegawai | Semua pegawai | Milik sendiri |
 
 ### Aturan Logis & Keamanan yang Diterapkan
 1. **Tanpa Registrasi Publik:** Hanya Admin yang berhak menambahkan akun pegawai baru beserta pas foto profil formal (validasi ketat di sisi server).
 2. **Validasi Akun Aktif Real-Time (`requireLogin()`):** Jika Admin menonaktifkan (`status_aktif = 0`) atau menghapus akun pegawai, sesi pegawai tersebut langsung terputus otomatis pada permintaan berikutnya dan perubahan role langsung tersinkronisasi.
-3. **Anti Self-Approval:** Admin maupun Kepala Desa tidak dapat menyetujui atau menolak pengajuan absen manual milik dirinya sendiri — wajib diverifikasi oleh pejabat verifikator lain.
+3. **Anti Self-Approval:** Admin maupun Kepala Desa tidak dapat menyetujui atau menolak pengajuan (Absen Manual, Dinas Luar, Izin/Cuti) milik dirinya sendiri — wajib diverifikasi oleh pejabat verifikator lain.
 4. **Proteksi Admin Terakhir:** Admin tidak bisa menonaktifkan/menghapus akunnya sendiri maupun menurunkan satu-satunya Admin aktif tersisa di sistem.
-5. **Validasi Hari Kerja & Urutan MASUK → PULANG:** Absen QR Code dan Absen Manual Darurat hanya dibuka pada hari kerja aktif (`jadwal_kerja.hari_kerja`), dan pegawai tidak dapat melakukan absen **PULANG** sebelum absen **MASUK** tercatat (atau diajukan untuk manual).
-6. **Integritas Jadwal & Fingerprint:** Pengaturan jadwal memvalidasi `jam_pulang > jam_masuk` dan koordinat GPS valid; import fingerprint hanya memproses pegawai berstatus aktif dan tidak menimpa metode `MANUAL`/`QR_CODE` yang tercatat lebih awal.
+5. **Validasi Hari Kerja, Libur, & Urutan MASUK → PULANG:** Absen QR Code dan Absen Manual Darurat hanya dibuka pada hari kerja aktif non-libur (`jadwal_kerja.hari_kerja` dikurangi `hari_libur`), dan pegawai tidak dapat melakukan absen **PULANG** sebelum absen **MASUK** tercatat (atau diajukan untuk manual).
+6. **Integritas Jadwal & Fingerprint:** Pengaturan jadwal memvalidasi `jam_pulang > jam_masuk` dan koordinat GPS valid; import fingerprint hanya memproses pegawai berstatus aktif dan tidak menimpa `DINAS_LUAR`, `IZIN`, `SAKIT`, `CUTI`, maupun `MANUAL`/`QR_CODE` yang lebih awal.
+7. **Rate Limit Login & Proteksi Upload:** Login gagal 5x berturut-turut dikunci sementara 5 menit (`login_attempts`), seluruh file sensitif (`selfie`, `bukti`, `spt`, `dinas_luar`, `izin_cuti`, `profil`) dilayani lewat proxy terautentikasi [proses/lihat_file.php](proses/lihat_file.php) + `.htaccess`, dan aktivitas penting dicatat di `audit_log`.
 
 ---
 
-## 7. Rancangan Rekomendasi Fitur Lanjutan: Absensi Dinas Luar / Perjalanan Dinas (DL)
+## 7. Fitur Lengkap Absensi Hybrid & Administrasi Terpasang
 
-Untuk operasional nyata **Kantor Desa Neglasari**, fitur **Dinas Luar / Tugas Luar Kota** sangat disarankan sebagai pengembangan tahap berikutnya karena perangkat desa sering bertugas ke Kecamatan Jatiwaras, DPMD/Pemkab Tasikmalaya, Bimtek, atau lapangan.
-
-### Alasan Kebutuhan
-- Perangkat yang bertugas di luar desa tidak dapat melakukan scan mesin fingerprint.
-- Fitur *Absen Manual Darurat* saat ini membatasi validasi dalam **radius GPS 150 meter** dari kantor desa sehingga tidak dapat dipakai saat dinas luar kota.
-
-### Rancangan Alur yang Disarankan
-1. **Menu Terpisah di Sidebar:** `Dinas Luar / Tugas Luar` (`pages/dinas_luar.php`) agar tidak bercampur dengan absen manual darurat (luka jari / mesin error).
-2. **Validasi Khusus:**
-   - **Bebas batas radius kantor desa**, namun tetap merekam koordinat GPS lokasi tugas sebenarnya sebagai bukti kehadiran di lokasi kegiatan.
-   - Wajib mengisi: **Tanggal Mulai–Selesai**, **Tujuan / Instansi**, **Keperluan Dinas**, unggah **Foto Surat Tugas (SPT)**, dan **Selfie/Foto Kegiatan di Lokasi**.
-3. **Verifikasi & Rekap:**
-   - Memerlukan persetujuan (**ACC**) Kepala Desa atau Admin.
-   - Setelah disetujui, tercatat otomatis di riwayat `absensi` dan **Laporan Excel/PDF** dengan badge biru **`DINAS LUAR`** (tidak dihitung alpa maupun terlambat).
+1. **Absensi QR Code Dinamis (`pages/qr_display.php` & `pages/qr_absen.php`):** QR Kantor Desa diperbarui tiap 30 detik (token valid 60 detik), mendukung mode layar Kiosk (`?kiosk=1`), scanner kamera HP/gambar QR, dan opsi wajib/opsional GPS di menu Jadwal.
+2. **Dinas Luar / Tugas Luar Kota (`pages/dinas_luar.php` & `pages/dinas_luar_approve.php`):** Bebas batas radius kantor desa namun tetap merekam koordinat GPS lokasi tugas, wajib unggah SPT (gambar/PDF) + foto kegiatan, serta verifikasi Admin/Kades.
+3. **Izin, Sakit, & Cuti (`pages/izin_cuti.php` & `pages/izin_cuti_approve.php`):** Pengajuan rentang tanggal hari kerja beserta lampiran opsional surat dokter/izin agar tidak dihitung Alpa.
+4. **Kalender Hari Libur & Rekap Bulanan (`pages/hari_libur.php` & `laporan/laporan.php?mode=bulanan`):** Hari libur nasional/desa otomatis memotong hitungan hari kerja berjalan dan menampilkan rekap disiplin bulanan per pegawai (Web, Excel `.xls`, dan PDF).
+5. **Profil & Ganti Password Mandiri (`pages/profil.php`):** Pegawai dapat memperbarui kontak, alamat, pas foto, dan mengganti password akunnya secara mandiri.
 
 ---
 

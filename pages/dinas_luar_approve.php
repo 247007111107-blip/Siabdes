@@ -64,9 +64,9 @@ require_once __DIR__ . '/layout_header.php';
                     'DITOLAK'   => 'bg-rose-100 text-rose-800 border-rose-200',
                 ][$item['status_approval']] ?? 'bg-slate-100 text-slate-700';
 
-                $sptUrl      = url('assets/uploads/spt/' . $item['foto_spt']);
+                $sptUrl      = urlUploadTerproteksi('spt', $item['foto_spt']) ?: url('assets/uploads/spt/' . $item['foto_spt']);
                 $isSptPdf    = strtolower(pathinfo((string)$item['foto_spt'], PATHINFO_EXTENSION)) === 'pdf';
-                $kegiatanUrl = url('assets/uploads/dinas_luar/' . $item['foto_kegiatan']);
+                $kegiatanUrl = urlUploadTerproteksi('dinas_luar', $item['foto_kegiatan']) ?: url('assets/uploads/dinas_luar/' . $item['foto_kegiatan']);
                 $mapsUrl     = 'https://www.google.com/maps?q=' . urlencode($item['latitude'] . ',' . $item['longitude']);
                 $durasi      = (int)(new DateTime($item['tanggal_mulai']))->diff(new DateTime($item['tanggal_selesai']))->days + 1;
                 $jarakKm     = $item['jarak_kantor_meter'] >= 1000

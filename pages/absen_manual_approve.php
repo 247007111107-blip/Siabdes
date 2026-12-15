@@ -62,8 +62,8 @@ require_once __DIR__ . '/layout_header.php';
                     'DITOLAK'   => 'bg-rose-100 text-rose-800 border-rose-200',
                 ][$item['status_approval']] ?? 'bg-slate-100 text-slate-700';
 
-                $selfieUrl = url('assets/uploads/selfie/' . $item['foto_selfie']);
-                $buktiUrl  = url('assets/uploads/bukti/' . $item['foto_bukti']);
+                $selfieUrl = urlUploadTerproteksi('selfie', $item['foto_selfie']) ?: url('assets/uploads/selfie/' . $item['foto_selfie']);
+                $buktiUrl  = urlUploadTerproteksi('bukti', $item['foto_bukti']) ?: url('assets/uploads/bukti/' . $item['foto_bukti']);
                 $mapsUrl   = 'https://www.google.com/maps?q=' . urlencode($item['latitude'] . ',' . $item['longitude']);
                 ?>
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">

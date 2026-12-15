@@ -49,7 +49,8 @@ if ($gkIsAdminKades) {
         "SELECT a.tanggal,
                 COUNT(DISTINCT CASE WHEN a.status_kehadiran IN ('TEPAT_WAKTU', 'TERLAMBAT') THEN a.pegawai_id END) AS hadir,
                 COUNT(DISTINCT CASE WHEN a.status_kehadiran = 'TEPAT_WAKTU' THEN a.pegawai_id END) AS tepat_waktu,
-                COUNT(DISTINCT CASE WHEN a.status_kehadiran = 'TERLAMBAT' THEN a.pegawai_id END) AS terlambat
+                COUNT(DISTINCT CASE WHEN a.status_kehadiran = 'TERLAMBAT' THEN a.pegawai_id END) AS terlambat,
+                COUNT(DISTINCT CASE WHEN a.status_kehadiran IN ('IZIN', 'SAKIT', 'CUTI') THEN a.pegawai_id END) AS izin_cuti
          FROM absensi a
          JOIN pegawai p ON p.id = a.pegawai_id AND p.status_aktif = 1
          WHERE a.tanggal BETWEEN :mulai AND :sampai
@@ -84,6 +85,7 @@ if ($gkIsAdminKades) {
     // Distribusi Status Hari Ini (tidak double-count antara absensi sah & pengajuan manual pending)
     $gkTepatToday = (int)($gkByDate[$gkToday]['tepat_waktu'] ?? 0);
     $gkTelatToday = (int)($gkByDate[$gkToday]['terlambat'] ?? 0);
+    $gkIzinToday  = (int)($gkByDate[$gkToday]['izin_cuti'] ?? 0);
 
     $stmtPendingToday = $pdo->prepare(
         "SELECT COUNT(DISTINCT am.pegawai_id)
@@ -95,15 +97,16 @@ if ($gkIsAdminKades) {
     $stmtPendingToday->execute([':tgl1' => $gkToday, ':tgl2' => $gkToday]);
     $gkPendingToday = (int)$stmtPendingToday->fetchColumn();
 
-    $gkAlpaToday = max(0, $gkTotalPegawai - $gkTepatToday - $gkTelatToday - $gkPendingToday);
+    $gkAlpaToday = max(0, $gkTotalPegawai - $gkTepatToday - $gkTelatToday - $gkIzinToday - $gkPendingToday);
 
     $gkCenterNum   = $gkTotalPegawai;
     $gkCenterLabel = 'PEGAWAI';
     $gkSegments    = [
-        ['label' => 'Tepat waktu',   'value' => $gkTepatToday,   'color' => '#15803d', 'dot' => 'bg-emerald-700'],
-        ['label' => 'Terlambat',     'value' => $gkTelatToday,   'color' => '#d97706', 'dot' => 'bg-amber-600'],
-        ['label' => 'Pending Manual','value' => $gkPendingToday, 'color' => '#3b82f6', 'dot' => 'bg-blue-500'],
-        ['label' => 'Belum hadir',   'value' => $gkAlpaToday,    'color' => '#dc2626', 'dot' => 'bg-rose-600'],
+        ['label' => 'Tepat waktu',     'value' => $gkTepatToday,   'color' => '#15803d', 'dot' => 'bg-emerald-700'],
+        ['label' => 'Terlambat',       'value' => $gkTelatToday,   'color' => '#d97706', 'dot' => 'bg-amber-600'],
+        ['label' => 'Izin / Sakit / Cuti', 'value' => $gkIzinToday, 'color' => '#0d9488', 'dot' => 'bg-teal-600'],
+        ['label' => 'Pending Manual',  'value' => $gkPendingToday, 'color' => '#3b82f6', 'dot' => 'bg-blue-500'],
+        ['label' => 'Belum hadir',     'value' => $gkAlpaToday,    'color' => '#dc2626', 'dot' => 'bg-rose-600'],
     ];
 } else {
     // Tampilan pribadi untuk Pegawai Desa
