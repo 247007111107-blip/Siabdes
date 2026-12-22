@@ -5,7 +5,8 @@ require_once __DIR__ . '/../config/koneksi.php';
 require_once __DIR__ . '/../config/function.php';
 
 $currentUser = requireLogin();
-$pageTitle   = 'Absen Manual Darurat';
+ensureExtendedSchema($pdo);
+$pageTitle   = 'Absen Manual & Datang Terlambat';
 $activeMenu  = 'absen_manual';
 
 $jadwal         = getJadwalKerja($pdo);
@@ -68,6 +69,10 @@ require_once __DIR__ . '/layout_header.php';
                 <div class="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
                     <strong>Hari Libur / Di Luar Hari Kerja:</strong> Hari ini bukan hari kerja aktif Kantor Desa Neglasari (<?= e(formatHariKerja($jadwal['hari_kerja'])) ?>). Pengajuan absen manual hanya dibuka pada hari kerja aktif.
                 </div>
+            <?php else: ?>
+                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs leading-relaxed">
+                    <strong>Datang lebih dari pukul <?= e(substr($jadwal['jam_masuk'], 0, 5)) ?> WIB (misalnya pukul 10:00 WIB)?</strong> Pilih <strong>MASUK</strong> lalu pilih alasan <strong>Datang Terlambat / Menyusul</strong> dan tuliskan keterangannya. Anda tetap bisa mencatat jam masuk aktual agar saat pulang tetap bisa melakukan Absen <strong>PULANG</strong> (Foto Bukti Kendala bersifat <em>opsional</em> untuk datang terlambat).
+                </div>
             <?php endif; ?>
 
             <!-- Status GPS Realtime -->
@@ -85,22 +90,29 @@ require_once __DIR__ . '/layout_header.php';
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 mb-1">Jenis Absensi *</label>
                     <select name="jenis" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
                         <option value="MASUK" <?= !$sudahAtauPendingMasuk ? 'selected' : '' ?> <?= $sudahAtauPendingMasuk ? 'disabled' : '' ?>>
-                            MASUK (Kehadiran Pagi)<?= $sudahAtauPendingMasuk ? ' — Sudah tercatat/diajukan' : '' ?>
+                            MASUK (Datang Kantor — Pagi / Siang)<?= $sudahAtauPendingMasuk ? ' — Sudah tercatat/diajukan' : '' ?>
                         </option>
                         <option value="PULANG" <?= ($sudahAtauPendingMasuk && !$sudahAtauPendingPulang) ? 'selected' : '' ?> <?= (!$sudahAtauPendingMasuk || $sudahAtauPendingPulang) ? 'disabled' : '' ?>>
-                            PULANG (Kepulangan Sore)<?= !$sudahAtauPendingMasuk ? ' — Wajib absen MASUK dulu' : ($sudahAtauPendingPulang ? ' — Sudah tercatat/diajukan' : '') ?>
+                            PULANG (Kepulangan Kantor)<?= !$sudahAtauPendingMasuk ? ' — Wajib absen MASUK dulu' : ($sudahAtauPendingPulang ? ' — Sudah tercatat/diajukan' : '') ?>
                         </option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Alasan Kendala *</label>
-                    <select name="alasan" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Jam Kehadiran Aktual (WIB) *</label>
+                    <input type="time" name="waktu_aktual" required value="<?= e(date('H:i')) ?>" max="<?= e(date('H:i')) ?>"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-amber-500 outline-none">
+                    <p class="text-[11px] text-slate-500 mt-1">Misal datang jam 10:00, biarkan atau isi 10:00.</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Alasan Kendala / Kehadiran *</label>
+                    <select id="alasan_manual" name="alasan" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none">
                         <option value="">-- Pilih Alasan --</option>
+                        <option value="Datang Terlambat / Menyusul">Datang Terlambat / Menyusul (&gt; <?= e(substr($jadwal['jam_masuk'], 0, 5)) ?> WIB)</option>
                         <option value="Tangan Luka">Tangan Luka</option>
                         <option value="Sidik Jari Tidak Terbaca">Sidik Jari Tidak Terbaca</option>
                         <option value="Disabilitas / Tidak Bisa Menggunakan Tangan">Disabilitas / Tidak Bisa Menggunakan Tangan</option>
@@ -113,7 +125,7 @@ require_once __DIR__ . '/layout_header.php';
             <div>
                 <label class="block text-sm font-semibold text-slate-700 mb-1">Keterangan Detail *</label>
                 <textarea name="keterangan" rows="3" required
-                          placeholder="Jelaskan kondisi kendala secara singkat dan jujur (contoh: Jari kanan diperban akibat luka, sudah berada di ruang pelayanan)..."
+                          placeholder="Contoh: Datang pukul 10:00 WIB karena ada urusan keluarga / antar anak ke puskesmas, sekarang sudah berada di ruang pelayanan kantor desa..."
                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-500 outline-none"></textarea>
             </div>
 
@@ -122,15 +134,15 @@ require_once __DIR__ . '/layout_header.php';
                     <label class="block text-sm font-semibold text-slate-700 mb-1">Upload Foto Selfie di Kantor *</label>
                     <input type="file" id="foto_selfie" name="foto_selfie" required accept="image/jpeg,image/png,image/webp" capture="user"
                            class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-700 file:text-white file:font-semibold">
-                    <p class="text-[11px] text-slate-500 mt-1">Wajib memperlihatkan wajah di area Kantor Desa (Maks. 50 MB).</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Wajib memperlihatkan wajah di area Kantor Desa (Maks. 50 MB, dikompres otomatis).</p>
                     <img id="preview_selfie" alt="Preview Selfie" class="hidden mt-3 w-full h-40 object-cover rounded-lg border border-slate-300">
                 </div>
 
                 <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Upload Foto Bukti Kendala *</label>
+                    <label id="label_foto_bukti" class="block text-sm font-semibold text-slate-700 mb-1">Upload Foto Bukti Kendala *</label>
                     <input type="file" id="foto_bukti" name="foto_bukti" required accept="image/jpeg,image/png,image/webp" capture="environment"
                            class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-600 file:text-white file:font-semibold">
-                    <p class="text-[11px] text-slate-500 mt-1">Foto kondisi tangan luka / tampilan error mesin (Maks. 50 MB).</p>
+                    <p id="hint_foto_bukti" class="text-[11px] text-slate-500 mt-1">Foto kondisi tangan luka / tampilan error mesin (Opsional jika alasan Datang Terlambat / Menyusul).</p>
                     <img id="preview_bukti" alt="Preview Bukti" class="hidden mt-3 w-full h-40 object-cover rounded-lg border border-slate-300">
                 </div>
             </div>
@@ -196,6 +208,30 @@ document.addEventListener('DOMContentLoaded', function () {
     initAbsenGPS(<?= (float)$jadwal['latitude_kantor'] ?>, <?= (float)$jadwal['longitude_kantor'] ?>, <?= (int)$jadwal['radius_meter'] ?>);
     bindImagePreview('foto_selfie', 'preview_selfie');
     bindImagePreview('foto_bukti', 'preview_bukti');
+
+    const selAlasan = document.getElementById('alasan_manual');
+    const inpBukti = document.getElementById('foto_bukti');
+    const lblBukti = document.getElementById('label_foto_bukti');
+    const hintBukti = document.getElementById('hint_foto_bukti');
+    function syncBuktiRequirement() {
+        if (!selAlasan || !inpBukti) return;
+        const isTelat = selAlasan.value === 'Datang Terlambat / Menyusul';
+        inpBukti.required = !isTelat;
+        if (lblBukti) {
+            lblBukti.textContent = isTelat
+                ? 'Upload Foto Bukti Pendukung (Opsional)'
+                : 'Upload Foto Bukti Kendala *';
+        }
+        if (hintBukti) {
+            hintBukti.textContent = isTelat
+                ? 'Opsional: boleh dikosongkan untuk alasan Datang Terlambat / Menyusul (cukup Foto Selfie & keterangan).'
+                : 'Foto kondisi tangan luka / tampilan error mesin (Maks. 50 MB).';
+        }
+    }
+    if (selAlasan) {
+        selAlasan.addEventListener('change', syncBuktiRequirement);
+        syncBuktiRequirement();
+    }
 });
 </script>
 

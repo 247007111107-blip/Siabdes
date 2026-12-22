@@ -151,10 +151,18 @@ function getJadwalKerja(PDO $pdo): array
             'longitude_kantor' => 108.22251010,
             'radius_meter'     => 150,
             'qr_wajib_gps'     => 1,
+            'retensi_tahun'    => 1,
+            'last_cleanup_at'  => null,
         ];
     }
     if (!array_key_exists('qr_wajib_gps', $jadwal)) {
         $jadwal['qr_wajib_gps'] = 1;
+    }
+    if (!array_key_exists('retensi_tahun', $jadwal)) {
+        $jadwal['retensi_tahun'] = 1;
+    }
+    if (!array_key_exists('last_cleanup_at', $jadwal)) {
+        $jadwal['last_cleanup_at'] = null;
     }
     return $jadwal;
 }
@@ -303,7 +311,79 @@ function uploadLampiranAman(array $file, string $subFolder, string $prefix, bool
         return ['ok' => false, 'error' => 'Gagal menyimpan file ke server.'];
     }
 
+    // Kompresi otomatis gambar besar (> 350 KB) agar hemat penyimpanan hosting tanpa mengurangi keterbacaan
+    if ($mime !== 'application/pdf') {
+        kompresGambarHematHosting($destPath, $mime);
+    }
+
     return ['ok' => true, 'filename' => $fileName];
+}
+
+/**
+ * Memperkecil & mengompres foto ukuran besar secara aman (maks lebar 1600px) untuk menghemat ruang disk shared hosting
+ */
+function kompresGambarHematHosting(string $filePath, string $mime, int $maxDim = 1600, int $quality = 80): void
+{
+    if (!is_file($filePath) || (@filesize($filePath) ?: 0) <= 350 * 1024) {
+        return;
+    }
+    if (!function_exists('imagecreatefromstring') || !function_exists('imagecreatetruecolor')) {
+        return;
+    }
+    try {
+        $raw = @file_get_contents($filePath);
+        if ($raw === false) {
+            return;
+        }
+        $src = @imagecreatefromstring($raw);
+        if (!$src) {
+            return;
+        }
+        $w = imagesx($src);
+        $h = imagesy($src);
+        if ($w <= 0 || $h <= 0) {
+            imagedestroy($src);
+            return;
+        }
+
+        $scale = min(1.0, $maxDim / max($w, $h));
+        $newW  = max(1, (int)round($w * $scale));
+        $newH  = max(1, (int)round($h * $scale));
+
+        $dst = imagecreatetruecolor($newW, $newH);
+        if ($mime === 'image/png' || $mime === 'image/webp') {
+            imagealphablending($dst, false);
+            imagesavealpha($dst, true);
+            $trans = imagecolorallocatealpha($dst, 0, 0, 0, 127);
+            imagefilledrectangle($dst, 0, 0, $newW, $newH, $trans);
+        }
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $w, $h);
+
+        $tmpOut = $filePath . '.opt';
+        $saved  = false;
+        if ($mime === 'image/jpeg' && function_exists('imagejpeg')) {
+            $saved = @imagejpeg($dst, $tmpOut, $quality);
+        } elseif ($mime === 'image/webp' && function_exists('imagewebp')) {
+            $saved = @imagewebp($dst, $tmpOut, $quality);
+        } elseif ($mime === 'image/png' && function_exists('imagepng')) {
+            $saved = @imagepng($dst, $tmpOut, 7);
+        }
+
+        imagedestroy($dst);
+        imagedestroy($src);
+
+        if ($saved && is_file($tmpOut)) {
+            if ((@filesize($tmpOut) ?: PHP_INT_MAX) < (@filesize($filePath) ?: 0)) {
+                @rename($tmpOut, $filePath);
+            } else {
+                @unlink($tmpOut);
+            }
+        } elseif (is_file($tmpOut)) {
+            @unlink($tmpOut);
+        }
+    } catch (Throwable $e) {
+        // Biarkan file asli tetap utuh bila kompresi gagal
+    }
 }
 
 /**
@@ -637,8 +717,38 @@ function ensureExtendedSchema(PDO $pdo): void
                 KEY idx_audit_aksi (aksi)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
         );
+
+        // Kolom retensi otomatis (1 atau 2 tahun) & waktu pembersihan terakhir pada jadwal_kerja
+        $colRet = $pdo->query("SHOW COLUMNS FROM jadwal_kerja LIKE 'retensi_tahun'")->fetch();
+        if (!$colRet) {
+            $pdo->exec('ALTER TABLE jadwal_kerja ADD COLUMN retensi_tahun TINYINT NOT NULL DEFAULT 1 COMMENT "0=Nonaktif, 1=1 Tahun, 2=2 Tahun" AFTER qr_wajib_gps');
+        }
+        $colClean = $pdo->query("SHOW COLUMNS FROM jadwal_kerja LIKE 'last_cleanup_at'")->fetch();
+        if (!$colClean) {
+            $pdo->exec('ALTER TABLE jadwal_kerja ADD COLUMN last_cleanup_at DATETIME DEFAULT NULL AFTER retensi_tahun');
+        }
+
+        // Perbarui ENUM alasan & buat foto_bukti boleh NULL agar pegawai datang terlambat/menyusul bisa absen manual tanpa wajib foto luka/mesin error
+        $colAlasan = $pdo->query("SHOW COLUMNS FROM absensi_manual LIKE 'alasan'")->fetch();
+        if ($colAlasan && stripos((string)$colAlasan['Type'], 'Datang Terlambat') === false) {
+            $pdo->exec(
+                "ALTER TABLE absensi_manual
+                 MODIFY COLUMN alasan ENUM(
+                    'Datang Terlambat / Menyusul',
+                    'Tangan Luka',
+                    'Sidik Jari Tidak Terbaca',
+                    'Disabilitas / Tidak Bisa Menggunakan Tangan',
+                    'Mesin Error',
+                    'Lainnya'
+                 ) NOT NULL"
+            );
+        }
+        $colBukti = $pdo->query("SHOW COLUMNS FROM absensi_manual LIKE 'foto_bukti'")->fetch();
+        if ($colBukti && strtoupper((string)$colBukti['Null']) === 'NO') {
+            $pdo->exec('ALTER TABLE absensi_manual MODIFY COLUMN foto_bukti VARCHAR(255) DEFAULT NULL');
+        }
     } catch (Throwable $e) {
-        // Abaikan jika user DB tidak memiliki hak CREATE
+        // Abaikan jika user DB tidak memiliki hak CREATE/ALTER
     }
 }
 

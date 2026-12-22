@@ -26,10 +26,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrf($_POST['csrf_token'] ??
     respondQr(false, 'Permintaan absensi QR Code tidak valid atau sesi kedaluwarsa.', [], 400);
 }
 
-$rawQr  = trim($_POST['qr_payload'] ?? '');
-$jenis  = trim($_POST['jenis'] ?? 'MASUK');
-$latRaw = trim($_POST['latitude'] ?? '');
-$lonRaw = trim($_POST['longitude'] ?? '');
+$rawQr       = trim($_POST['qr_payload'] ?? '');
+$jenis       = trim($_POST['jenis'] ?? 'MASUK');
+$catatanUser = substr(trim($_POST['keterangan'] ?? ''), 0, 255);
+$latRaw      = trim($_POST['latitude'] ?? '');
+$lonRaw      = trim($_POST['longitude'] ?? '');
 
 if (!in_array($jenis, ['MASUK', 'PULANG'], true)) {
     respondQr(false, 'Jenis absensi harus MASUK atau PULANG.', [], 400);
@@ -110,7 +111,7 @@ try {
         }
 
         $eval = hitungStatusKehadiran($waktu, $jadwal);
-        $ket  = 'Scan QR Code Kantor' . $jarakNote;
+        $ket  = 'Scan QR Code Kantor' . $jarakNote . ($catatanUser !== '' ? ' — Keterangan: ' . $catatanUser : '');
 
         if (!$existing) {
             $stmtIns = $pdo->prepare(
@@ -127,6 +128,7 @@ try {
                 ':ket'    => $ket,
             ]);
         } else {
+            $ketGabung = !empty($existing['keterangan']) ? ($ket . ' | ' . $existing['keterangan']) : $ket;
             $stmtUpd = $pdo->prepare(
                 'UPDATE absensi SET
                     jam_masuk = :masuk,
@@ -140,7 +142,7 @@ try {
                 ':masuk'  => $waktu,
                 ':status' => $eval['status'],
                 ':telat'  => $eval['menit_terlambat'],
-                ':ket'    => $ket,
+                ':ket'    => $ketGabung,
                 ':id'     => $existing['id'],
             ]);
         }
@@ -151,33 +153,60 @@ try {
 
         respondQr(
             true,
-            'Absen MASUK via QR Code berhasil dicatat pukul ' . substr($waktu, 0, 5) . " WIB ({$statusText}).",
+            'Absen MASUK via QR Code berhasil dicatat pukul ' . substr($waktu, 0, 5) . " WIB ({$statusText}). Anda kini dapat melakukan Absen PULANG saat jam pulang.",
             ['jenis' => 'MASUK', 'waktu' => substr($waktu, 0, 5), 'status_kehadiran' => $eval['status']]
         );
     }
 
-    // Jenis PULANG — wajib sudah absen MASUK hari ini terlebih dahulu
-    if (!$existing || empty($existing['jam_masuk'])) {
-        respondQr(false, 'Anda belum melakukan absensi MASUK hari ini. Silakan lakukan absensi MASUK terlebih dahulu sebelum absen PULANG.', [], 400);
+    // Jenis PULANG — boleh jika sudah absen MASUK sah ATAU sudah mengajukan Absen Manual MASUK hari ini (MENUNGGU/DISETUJUI)
+    $hasMasukSah = $existing && !empty($existing['jam_masuk']);
+    $hasManualMasuk = false;
+    if (!$hasMasukSah) {
+        $stmtManMasuk = $pdo->prepare(
+            "SELECT id FROM absensi_manual
+             WHERE pegawai_id = :pid AND tanggal = :tgl AND jenis = 'MASUK' AND status_approval IN ('MENUNGGU', 'DISETUJUI')
+             LIMIT 1"
+        );
+        $stmtManMasuk->execute([':pid' => $pegawaiId, ':tgl' => $hariIni]);
+        $hasManualMasuk = (bool)$stmtManMasuk->fetch();
     }
 
-    if (!empty($existing['jam_pulang'])) {
+    if (!$hasMasukSah && !$hasManualMasuk) {
+        respondQr(false, 'Anda belum melakukan absensi MASUK hari ini. Silakan lakukan absensi MASUK terlebih dahulu (bisa dilakukan kapan saja di hari kerja, termasuk di atas jam ' . substr($jadwal['jam_masuk'], 0, 5) . ') sebelum absen PULANG.', [], 400);
+    }
+
+    if ($existing && !empty($existing['jam_pulang'])) {
         respondQr(false, 'Absensi PULANG Anda hari ini sudah tercatat pada pukul ' . substr($existing['jam_pulang'], 0, 5) . ' WIB.', [], 409);
     }
 
-    $ketPulang = 'Pulang Scan QR Code Kantor' . $jarakNote;
-    $stmtUpd = $pdo->prepare(
-        'UPDATE absensi SET
-            jam_pulang = :pulang,
-            metode_pulang = "QR_CODE",
-            keterangan = CONCAT(COALESCE(keterangan, ""), CASE WHEN keterangan IS NOT NULL AND keterangan <> "" THEN " | " ELSE "" END, :ket)
-         WHERE id = :id'
-    );
-    $stmtUpd->execute([
-        ':pulang' => $waktu,
-        ':ket'    => $ketPulang,
-        ':id'     => $existing['id'],
-    ]);
+    $ketPulang = 'Pulang Scan QR Code Kantor' . $jarakNote . ($catatanUser !== '' ? ' — Keterangan: ' . $catatanUser : '');
+    if (!$existing) {
+        // Kasus khusus: pegawai mengajukan Manual MASUK (masih MENUNGGU ACC), lalu scan QR PULANG
+        $stmtInsPul = $pdo->prepare(
+            'INSERT INTO absensi
+             (pegawai_id, tanggal, jam_pulang, metode, metode_pulang, status_kehadiran, menit_terlambat, keterangan)
+             VALUES (:pid, :tgl, :pulang, "MANUAL", "QR_CODE", "TEPAT_WAKTU", 0, :ket)'
+        );
+        $stmtInsPul->execute([
+            ':pid'    => $pegawaiId,
+            ':tgl'    => $hariIni,
+            ':pulang' => $waktu,
+            ':ket'    => $ketPulang,
+        ]);
+    } else {
+        $stmtUpd = $pdo->prepare(
+            'UPDATE absensi SET
+                jam_pulang = :pulang,
+                metode_pulang = "QR_CODE",
+                keterangan = CONCAT(COALESCE(keterangan, ""), CASE WHEN keterangan IS NOT NULL AND keterangan <> "" THEN " | " ELSE "" END, :ket)
+             WHERE id = :id'
+        );
+        $stmtUpd->execute([
+            ':pulang' => $waktu,
+            ':ket'    => $ketPulang,
+            ':id'     => $existing['id'],
+        ]);
+    }
 
     respondQr(
         true,

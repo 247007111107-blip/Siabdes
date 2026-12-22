@@ -96,6 +96,7 @@ try {
                     ':ket'    => $ketAbsen,
                 ]);
             } else {
+                $ketGabung = !empty($existing['keterangan']) ? ($ketAbsen . ' | ' . $existing['keterangan']) : $ketAbsen;
                 $stmtUp = $pdo->prepare(
                     'UPDATE absensi SET
                         jam_masuk = :masuk,
@@ -109,7 +110,7 @@ try {
                     ':masuk'  => $pengajuan['waktu_pengajuan'],
                     ':status' => $eval['status'],
                     ':telat'  => $eval['menit_terlambat'],
-                    ':ket'    => $ketAbsen,
+                    ':ket'    => $ketGabung,
                     ':id'     => $existing['id'],
                 ]);
             }

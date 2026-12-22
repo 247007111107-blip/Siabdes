@@ -63,7 +63,8 @@ require_once __DIR__ . '/layout_header.php';
                 ][$item['status_approval']] ?? 'bg-slate-100 text-slate-700';
 
                 $selfieUrl = urlUploadTerproteksi('selfie', $item['foto_selfie']) ?: url('assets/uploads/selfie/' . $item['foto_selfie']);
-                $buktiUrl  = urlUploadTerproteksi('bukti', $item['foto_bukti']) ?: url('assets/uploads/bukti/' . $item['foto_bukti']);
+                $hasBukti  = !empty($item['foto_bukti']);
+                $buktiUrl  = $hasBukti ? (urlUploadTerproteksi('bukti', $item['foto_bukti']) ?: url('assets/uploads/bukti/' . $item['foto_bukti'])) : null;
                 $mapsUrl   = 'https://www.google.com/maps?q=' . urlencode($item['latitude'] . ',' . $item['longitude']);
                 ?>
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -94,10 +95,16 @@ require_once __DIR__ . '/layout_header.php';
                             </div>
                             <div>
                                 <div class="text-[11px] font-semibold text-slate-500 mb-1">Foto Bukti Kendala</div>
-                                <a href="<?= e($buktiUrl) ?>" target="_blank" title="Klik untuk perbesar">
-                                    <img src="<?= e($buktiUrl) ?>" alt="Foto Bukti"
-                                         class="w-full h-36 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition">
-                                </a>
+                                <?php if ($hasBukti && $buktiUrl): ?>
+                                    <a href="<?= e($buktiUrl) ?>" target="_blank" title="Klik untuk perbesar">
+                                        <img src="<?= e($buktiUrl) ?>" alt="Foto Bukti"
+                                             class="w-full h-36 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition">
+                                    </a>
+                                <?php else: ?>
+                                    <div class="w-full h-36 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-center p-3 text-[11px] text-slate-500">
+                                        Tidak dilampirkan<br>(Opsional untuk Datang Terlambat)
+                                    </div>
+                                <?php endif; ?>
                             </div>
                         </div>
 

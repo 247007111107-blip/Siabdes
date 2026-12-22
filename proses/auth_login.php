@@ -97,6 +97,10 @@ $_SESSION['user'] = [
     'foto_profil'    => $user['foto_profil'] ?? null,
 ];
 
+// Jalankan pembersihan otomatis data > 1 atau 2 tahun (maks 1x per 24 jam, ringan untuk shared hosting)
+require_once __DIR__ . '/../config/retensi_helper.php';
+jalankanAutoCleanup($pdo, null, false, null);
+
 $sunda = sapaanSunda();
 setFlash('success', 'Sampurasun, Wilujeng Sumping ' . $user['nama'] . '! ' . $sunda['waktu'] . ' — ' . $sunda['doa']);
 redirect('pages/dashboard.php');

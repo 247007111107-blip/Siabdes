@@ -5,23 +5,43 @@ require_once __DIR__ . '/../config/koneksi.php';
 require_once __DIR__ . '/../config/function.php';
 
 $currentUser = requireLogin();
+ensureExtendedSchema($pdo);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrf($_POST['csrf_token'] ?? '')) {
     setFlash('error', 'Permintaan pengajuan tidak valid.');
     redirect('pages/absen_manual.php');
 }
 
-$pegawaiId  = (int)$currentUser['id'];
-$tanggal    = date('Y-m-d');
-$waktu      = date('H:i:s');
-$jenis      = trim($_POST['jenis'] ?? '');
-$alasan     = trim($_POST['alasan'] ?? '');
-$keterangan = trim($_POST['keterangan'] ?? '');
-$latRaw     = trim($_POST['latitude'] ?? '');
-$lonRaw     = trim($_POST['longitude'] ?? '');
+$pegawaiId   = (int)$currentUser['id'];
+$tanggal     = date('Y-m-d');
+$waktuServer = date('H:i:s');
+$waktuInput  = trim($_POST['waktu_aktual'] ?? '');
+$waktu       = $waktuServer;
+$jenis       = trim($_POST['jenis'] ?? '');
+$alasan      = trim($_POST['alasan'] ?? '');
+$keterangan  = trim($_POST['keterangan'] ?? '');
+$latRaw      = trim($_POST['latitude'] ?? '');
+$lonRaw      = trim($_POST['longitude'] ?? '');
+
+if ($waktuInput !== '' && preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $waktuInput)) {
+    $normWaktu = strlen($waktuInput) === 5 ? ($waktuInput . ':00') : $waktuInput;
+    $tsInput   = strtotime('2000-01-01 ' . $normWaktu);
+    $tsNow     = strtotime('2000-01-01 ' . $waktuServer);
+    if ($tsInput !== false && $tsNow !== false) {
+        if ($tsInput > $tsNow + 120) {
+            setFlash('error', 'Jam kehadiran aktual tidak boleh melebihi waktu server saat ini (' . substr($waktuServer, 0, 5) . ' WIB).');
+            redirect('pages/absen_manual.php');
+        }
+        $waktu = $normWaktu;
+        if (($tsNow - $tsInput) > 300) {
+            $keterangan .= ' [Jam aktual diinput: ' . substr($normWaktu, 0, 5) . ' WIB, dikirim pukul ' . substr($waktuServer, 0, 5) . ' WIB]';
+        }
+    }
+}
 
 $allowedJenis = ['MASUK', 'PULANG'];
 $allowedAlasan = [
+    'Datang Terlambat / Menyusul',
     'Tangan Luka',
     'Sidik Jari Tidak Terbaca',
     'Disabilitas / Tidak Bisa Menggunakan Tangan',
@@ -107,19 +127,27 @@ if ($jenis === 'PULANG') {
     }
 }
 
-// 3. Validasi & upload Foto Selfie (wajib) + Foto Bukti (wajib)
+// 3. Validasi & upload Foto Selfie (wajib) + Foto Bukti (opsional khusus alasan Datang Terlambat / Menyusul)
 $upSelfie = uploadFotoAman($_FILES['foto_selfie'] ?? [], 'selfie', 'selfie_p' . $pegawaiId);
 if (!$upSelfie['ok']) {
     setFlash('error', 'Foto Selfie gagal: ' . $upSelfie['error']);
     redirect('pages/absen_manual.php');
 }
 
-$upBukti = uploadFotoAman($_FILES['foto_bukti'] ?? [], 'bukti', 'bukti_p' . $pegawaiId);
-if (!$upBukti['ok']) {
-    // Hapus file selfie yang sempat tersimpan agar tidak jadi sampah
-    @unlink(ROOT_PATH . '/assets/uploads/selfie/' . $upSelfie['filename']);
-    setFlash('error', 'Foto Bukti gagal: ' . $upBukti['error']);
-    redirect('pages/absen_manual.php');
+$fotoBuktiName = null;
+$buktiFile     = $_FILES['foto_bukti'] ?? [];
+$buktiDiunggah = isset($buktiFile['error']) && $buktiFile['error'] !== UPLOAD_ERR_NO_FILE;
+$buktiOpsional = ($alasan === 'Datang Terlambat / Menyusul');
+
+if ($buktiDiunggah || !$buktiOpsional) {
+    $upBukti = uploadFotoAman($buktiFile, 'bukti', 'bukti_p' . $pegawaiId);
+    if (!$upBukti['ok']) {
+        // Hapus file selfie yang sempat tersimpan agar tidak jadi sampah
+        @unlink(ROOT_PATH . '/assets/uploads/selfie/' . $upSelfie['filename']);
+        setFlash('error', 'Foto Bukti gagal: ' . $upBukti['error']);
+        redirect('pages/absen_manual.php');
+    }
+    $fotoBuktiName = $upBukti['filename'];
 }
 
 // 4. Simpan ke tabel absensi_manual dengan status MENUNGGU
@@ -137,7 +165,7 @@ $stmtInsert->execute([
     ':alasan' => $alasan,
     ':ket'    => $keterangan,
     ':selfie' => $upSelfie['filename'],
-    ':bukti'  => $upBukti['filename'],
+    ':bukti'  => $fotoBuktiName,
     ':lat'    => $lat,
     ':lon'    => $lon,
     ':jarak'  => $jarak,

@@ -43,6 +43,8 @@ CREATE TABLE IF NOT EXISTS `jadwal_kerja` (
     `longitude_kantor` DECIMAL(11, 8) NOT NULL DEFAULT 108.22251010,
     `radius_meter` INT NOT NULL DEFAULT 150 COMMENT 'Radius validasi GPS absen manual & QR (meter)',
     `qr_wajib_gps` TINYINT(1) NOT NULL DEFAULT 1,
+    `retensi_tahun` TINYINT NOT NULL DEFAULT 1 COMMENT '0=Nonaktif, 1=1 Tahun, 2=2 Tahun',
+    `last_cleanup_at` DATETIME DEFAULT NULL,
     `updated_by` INT DEFAULT NULL,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT `fk_jadwal_updater` FOREIGN KEY (`updated_by`) REFERENCES `pegawai`(`id`) ON DELETE SET NULL
@@ -80,6 +82,7 @@ CREATE TABLE IF NOT EXISTS `absensi_manual` (
     `waktu_pengajuan` TIME NOT NULL,
     `jenis` ENUM('MASUK', 'PULANG') NOT NULL,
     `alasan` ENUM(
+        'Datang Terlambat / Menyusul',
         'Tangan Luka',
         'Sidik Jari Tidak Terbaca',
         'Disabilitas / Tidak Bisa Menggunakan Tangan',
@@ -88,7 +91,7 @@ CREATE TABLE IF NOT EXISTS `absensi_manual` (
     ) NOT NULL,
     `keterangan` TEXT NOT NULL,
     `foto_selfie` VARCHAR(255) NOT NULL,
-    `foto_bukti` VARCHAR(255) NOT NULL,
+    `foto_bukti` VARCHAR(255) DEFAULT NULL,
     `latitude` DECIMAL(10, 8) NOT NULL,
     `longitude` DECIMAL(11, 8) NOT NULL,
     `jarak_meter` INT NOT NULL DEFAULT 0,

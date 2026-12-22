@@ -3,8 +3,10 @@
 
 require_once __DIR__ . '/../config/koneksi.php';
 require_once __DIR__ . '/../config/function.php';
+require_once __DIR__ . '/../config/retensi_helper.php';
 
 $currentUser    = requireLogin();
+jalankanAutoCleanup($pdo, null, false, null);
 $pageTitle      = 'Dashboard';
 $activeMenu     = 'dashboard';
 $isAdminOrKades = in_array($currentUser['role'], ['admin', 'kepala_desa'], true);

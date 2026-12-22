@@ -17,11 +17,21 @@ $stmtToday = $pdo->prepare('SELECT * FROM absensi WHERE pegawai_id = :pid AND ta
 $stmtToday->execute([':pid' => $currentUser['id'], ':tgl' => $hariIni]);
 $absenToday = $stmtToday->fetch();
 
-$sudahMasuk  = $absenToday && !empty($absenToday['jam_masuk']);
-$sudahPulang = $absenToday && !empty($absenToday['jam_pulang']);
-$isHariKerjaNow = isHariKerja($hariIni, $jadwal);
-$bisaPulang  = $sudahMasuk && !$sudahPulang;
-$defaultJenis = $bisaPulang ? 'PULANG' : 'MASUK';
+// Cek juga apakah pegawai sudah mengajukan Absen Manual MASUK hari ini (MENUNGGU / DISETUJUI) agar tetap bisa QR PULANG
+$stmtPendMasuk = $pdo->prepare(
+    "SELECT id, waktu_pengajuan FROM absensi_manual
+     WHERE pegawai_id = :pid AND tanggal = :tgl AND jenis = 'MASUK' AND status_approval IN ('MENUNGGU', 'DISETUJUI')
+     LIMIT 1"
+);
+$stmtPendMasuk->execute([':pid' => $currentUser['id'], ':tgl' => $hariIni]);
+$pendingManualMasuk = $stmtPendMasuk->fetch();
+
+$sudahMasuk            = $absenToday && !empty($absenToday['jam_masuk']);
+$sudahAtauPendingMasuk = $sudahMasuk || (bool)$pendingManualMasuk;
+$sudahPulang           = $absenToday && !empty($absenToday['jam_pulang']);
+$isHariKerjaNow        = isHariKerja($hariIni, $jadwal);
+$bisaPulang            = $sudahAtauPendingMasuk && !$sudahPulang;
+$defaultJenis          = $bisaPulang ? 'PULANG' : 'MASUK';
 
 require_once __DIR__ . '/layout_header.php';
 ?>
@@ -46,7 +56,11 @@ require_once __DIR__ . '/layout_header.php';
         <div class="p-6 space-y-5">
             <?php if (!$isHariKerjaNow): ?>
                 <div class="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs">
-                    <strong>Hari Libur / Di Luar Hari Kerja:</strong> Hari ini tidak termasuk hari kerja aktif (<?= e($jadwal['hari_kerja']) ?>). Absensi QR Code otomatis ditutup hingga hari kerja berikutnya.
+                    <strong>Hari Libur / Di Luar Hari Kerja:</strong> Hari ini tidak termasuk hari kerja aktif (<?= e(formatHariKerja($jadwal['hari_kerja'])) ?>). Absensi QR Code otomatis ditutup hingga hari kerja berikutnya.
+                </div>
+            <?php else: ?>
+                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs leading-relaxed">
+                    <strong>Datang di atas pukul <?= e(substr($jadwal['jam_masuk'], 0, 5)) ?> WIB (misal pukul 10:00 WIB)?</strong> Anda tetap <strong>BISA</strong> melakukan Absen <strong>MASUK</strong> kapan saja pada hari kerja dan menambahkan keterangan di bawah. Setelah MASUK tercatat, Absen <strong>PULANG</strong> otomatis terbuka.
                 </div>
             <?php endif; ?>
 
@@ -69,12 +83,18 @@ require_once __DIR__ . '/layout_header.php';
 
             <!-- Pilihan Jenis Absensi -->
             <div class="grid grid-cols-2 gap-3">
-                <label class="flex items-center gap-2.5 p-3.5 rounded-xl border cursor-pointer transition <?= $sudahMasuk ? 'bg-slate-50 border-slate-200 opacity-60' : 'bg-emerald-50/50 border-emerald-300' ?>">
-                    <input type="radio" name="jenis_qr" value="MASUK" <?= $defaultJenis === 'MASUK' ? 'checked' : '' ?> <?= $sudahMasuk ? 'disabled' : '' ?>>
+                <label class="flex items-center gap-2.5 p-3.5 rounded-xl border transition <?= ($sudahMasuk || !$isHariKerjaNow) ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed' : 'bg-emerald-50/50 border-emerald-300 cursor-pointer' ?>">
+                    <input type="radio" name="jenis_qr" value="MASUK" <?= $defaultJenis === 'MASUK' ? 'checked' : '' ?> <?= ($sudahMasuk || !$isHariKerjaNow) ? 'disabled' : '' ?>>
                     <div>
                         <div class="text-sm font-bold text-slate-800">MASUK</div>
                         <div class="text-[11px] text-slate-500">
-                            <?= $sudahMasuk ? 'Sudah tercatat (' . e(substr($absenToday['jam_masuk'], 0, 5)) . ')' : 'Kehadiran datang' ?>
+                            <?php if ($sudahMasuk): ?>
+                                Sudah tercatat (<?= e(substr($absenToday['jam_masuk'], 0, 5)) ?> WIB)
+                            <?php elseif ($pendingManualMasuk): ?>
+                                Manual masuk menunggu ACC (<?= e(substr($pendingManualMasuk['waktu_pengajuan'], 0, 5)) ?>)
+                            <?php else: ?>
+                                Datang kantor (kapan saja, termasuk &gt; <?= e(substr($jadwal['jam_masuk'], 0, 5)) ?>)
+                            <?php endif; ?>
                         </div>
                     </div>
                 </label>
@@ -85,8 +105,8 @@ require_once __DIR__ . '/layout_header.php';
                         <div class="text-sm font-bold text-slate-800">PULANG</div>
                         <div class="text-[11px] text-slate-500">
                             <?php if ($sudahPulang): ?>
-                                Sudah tercatat (<?= e(substr($absenToday['jam_pulang'], 0, 5)) ?>)
-                            <?php elseif (!$sudahMasuk): ?>
+                                Sudah tercatat (<?= e(substr($absenToday['jam_pulang'], 0, 5)) ?> WIB)
+                            <?php elseif (!$sudahAtauPendingMasuk): ?>
                                 Lakukan absen MASUK dulu
                             <?php else: ?>
                                 Kepulangan kerja
@@ -94,6 +114,17 @@ require_once __DIR__ . '/layout_header.php';
                         </div>
                     </div>
                 </label>
+            </div>
+
+            <!-- Keterangan Opsional (misalnya jika datang di atas jam 08:00 / pukul 10:00) -->
+            <div>
+                <label for="qr_keterangan_input" class="block text-xs font-semibold text-slate-700 mb-1">
+                    Keterangan Kehadiran / Alasan Datang Siang (Opsional)
+                </label>
+                <input type="text" id="qr_keterangan_input" maxlength="255"
+                       placeholder="Contoh: Datang pukul 10:00 WIB karena mengurus administrasi warga / izin pagi..."
+                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-sky-500 outline-none">
+                <p class="text-[11px] text-slate-500 mt-1">Isi jika datang melewati jam masuk (<?= e(substr($jadwal['jam_masuk'], 0, 5)) ?> WIB) atau perlu catatan tambahan pada rekap absensi.</p>
             </div>
 
             <!-- Hasil Scan Realtime -->
@@ -128,6 +159,7 @@ require_once __DIR__ . '/layout_header.php';
                 <input type="hidden" id="latitude" name="latitude" value="">
                 <input type="hidden" id="longitude" name="longitude" value="">
                 <input type="hidden" id="jenis_hidden" name="jenis" value="<?= e($defaultJenis) ?>">
+                <input type="hidden" id="keterangan_hidden" name="keterangan" value="">
 
                 <label class="block text-xs font-semibold text-slate-600">Atau masukkan kode/payload QR secara manual (opsional):</label>
                 <div class="flex flex-col sm:flex-row gap-2">
@@ -234,6 +266,7 @@ require_once __DIR__ . '/layout_header.php';
         formData.append('csrf_token', document.getElementById('qr-csrf').value);
         formData.append('qr_payload', decodedText);
         formData.append('jenis', getSelectedJenis());
+        formData.append('keterangan', (document.getElementById('qr_keterangan_input')?.value || '').trim());
         formData.append('latitude', document.getElementById('latitude').value);
         formData.append('longitude', document.getElementById('longitude').value);
 
@@ -304,6 +337,7 @@ require_once __DIR__ . '/layout_header.php';
 
     document.getElementById('form-qr-manual').addEventListener('submit', function () {
         document.getElementById('jenis_hidden').value = getSelectedJenis();
+        document.getElementById('keterangan_hidden').value = (document.getElementById('qr_keterangan_input')?.value || '').trim();
     });
 
     muatUlangQrGps();

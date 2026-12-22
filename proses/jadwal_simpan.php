@@ -5,7 +5,7 @@ require_once __DIR__ . '/../config/koneksi.php';
 require_once __DIR__ . '/../config/function.php';
 
 $currentUser = requireRole(['admin']);
-ensureQrSchema($pdo);
+ensureExtendedSchema($pdo);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verifyCsrf($_POST['csrf_token'] ?? '')) {
     setFlash('error', 'Permintaan tidak valid.');
@@ -24,6 +24,10 @@ $latKantor      = is_numeric($latRaw) ? (float)$latRaw : -7.46684070;
 $lonKantor      = is_numeric($lonRaw) ? (float)$lonRaw : 108.22251010;
 $radiusMeter    = (int)($_POST['radius_meter'] ?? 150);
 $qrWajibGps     = isset($_POST['qr_wajib_gps']) ? 1 : 0;
+$retensiTahun   = (int)($_POST['retensi_tahun'] ?? 1);
+if (!in_array($retensiTahun, [0, 1, 2], true)) {
+    $retensiTahun = 1;
+}
 
 if (!is_numeric($latRaw) || !is_numeric($lonRaw) || $latKantor < -90 || $latKantor > 90 || $lonKantor < -180 || $lonKantor > 180 || ($latKantor == 0.0 && $lonKantor == 0.0)) {
     setFlash('error', 'Format koordinat Latitude / Longitude Kantor Desa tidak valid.');
@@ -68,6 +72,7 @@ $stmt = $pdo->prepare(
         longitude_kantor = :lon,
         radius_meter = :radius,
         qr_wajib_gps = :qrgps,
+        retensi_tahun = :retensi,
         updated_by = :uid
      WHERE id = :id'
 );
@@ -81,10 +86,12 @@ $stmt->execute([
     ':lon'       => $lonKantor,
     ':radius'    => $radiusMeter,
     ':qrgps'     => $qrWajibGps,
+    ':retensi'   => $retensiTahun,
     ':uid'       => $currentUser['id'],
     ':id'        => $id,
 ]);
 
-catatAudit($pdo, $currentUser, 'UBAH_JADWAL', $namaJadwal, "Jam: {$jamMasukSql}-{$jamPulangSql}, Radius: {$radiusMeter}m, QR GPS: {$qrWajibGps}");
-setFlash('success', 'Pengaturan jadwal kerja & radius GPS Kantor Desa Neglasari berhasil disimpan.');
+$retensiLabel = $retensiTahun > 0 ? ($retensiTahun . ' Tahun') : 'Nonaktif';
+catatAudit($pdo, $currentUser, 'UBAH_JADWAL', $namaJadwal, "Jam: {$jamMasukSql}-{$jamPulangSql}, Radius: {$radiusMeter}m, QR GPS: {$qrWajibGps}, Retensi: {$retensiLabel}");
+setFlash('success', "Pengaturan jadwal kerja, radius GPS, dan retensi otomatis ({$retensiLabel}) berhasil disimpan.");
 redirect('pages/jadwal.php');
