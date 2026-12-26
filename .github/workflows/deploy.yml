@@ -1,0 +1,57 @@
+name: Auto Deploy SIABDES ke Hosting (FTP)
+
+on:
+  push:
+    branches:
+      - main
+  # Memungkinkan dijalankan manual lewat tab "Actions" di GitHub untuk uji coba pertama
+  workflow_dispatch:
+
+# Mencegah 2 proses upload berjalan bersamaan jika Anda Push berkali-kali dengan cepat
+concurrency:
+  group: siabdes-ftp-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Upload Perubahan ke Hosting
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil kode terbaru dari GitHub
+        uses: actions/checkout@v4
+
+      - name: Rapikan folder tujuan FTP (FTP_DIR)
+        id: prep
+        env:
+          RAW_DIR: ${{ secrets.FTP_DIR }}
+        run: |
+          DIR="${RAW_DIR:-./}"
+          case "$DIR" in
+            */) ;;
+            *) DIR="${DIR}/" ;;
+          esac
+          echo "server_dir=$DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Sinkronkan file ke Hosting via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: 21
+          protocol: ftp
+          local-dir: ./
+          server-dir: ${{ steps.prep.outputs.server_dir }}
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            config/koneksi.php
+            assets/uploads/**
+            data/**
+            tools/**
+            database.sql
+            buka_tunnel_klien.bat
+            *.md
