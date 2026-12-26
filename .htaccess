@@ -11,3 +11,13 @@
     php_value max_execution_time 120
     php_value max_input_time 120
 </IfModule>
+
+# Konfigurasi PWA (Manifest & Service Worker)
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+</IfModule>
+<IfModule mod_headers.c>
+    <FilesMatch "^(sw\.js|manifest\.webmanifest)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+</IfModule>

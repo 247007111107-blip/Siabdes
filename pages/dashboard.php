@@ -160,12 +160,12 @@ require_once __DIR__ . '/layout_header.php';
          style="background-image: url('<?= e($bgKantorUrl) ?>');"></div>
     <div class="absolute inset-0 bg-gradient-to-r from-emerald-950/95 via-emerald-900/85 to-emerald-950/65"></div>
 
-    <div class="relative z-10 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
-        <div class="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4">
+    <div class="relative z-10 p-4 sm:p-6 flex flex-col gap-4 sm:gap-5">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4 min-w-0">
             <!-- Pas Foto Profil Formal Pegawai -->
-            <?= renderAvatarProfil($currentUser['foto_profil'] ?? null, $currentUser['nama'], 'h-16 w-16 sm:h-24 sm:w-24', 'text-xl sm:text-2xl') ?>
+            <?= renderAvatarProfil($currentUser['foto_profil'] ?? null, $currentUser['nama'], 'h-16 w-16 sm:h-20 sm:w-20', 'text-lg sm:text-xl') ?>
 
-            <div>
+            <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-300 text-[11px] sm:text-xs font-bold uppercase tracking-wider">
                         <?= e($sunda['pembuka']) ?>
@@ -174,29 +174,29 @@ require_once __DIR__ . '/layout_header.php';
                         Desa Neglasari &bull; Kec. Jatiwaras, Kab. Tasikmalaya
                     </span>
                 </div>
-                <h3 class="text-xl sm:text-3xl font-extrabold mt-1.5 sm:mt-2 drop-shadow leading-snug">
+                <h3 class="text-xl sm:text-2xl lg:text-3xl font-extrabold mt-1.5 drop-shadow leading-snug">
                     <?= e($sunda['waktu']) ?>, <?= e($currentUser['nama']) ?>
                 </h3>
-                <p class="text-xs sm:text-sm text-emerald-50 mt-1 sm:mt-1.5 max-w-2xl leading-relaxed">
+                <p class="text-xs sm:text-sm text-emerald-50 mt-1 max-w-3xl leading-relaxed">
                     <?= e($sunda['doa']) ?>
                 </p>
-                <p class="text-xs sm:text-sm text-emerald-100 mt-2">
+                <p class="text-xs sm:text-sm text-emerald-100 mt-1.5">
                     Jam Kerja Aktif: <strong class="text-white"><?= e(substr($jadwal['jam_masuk'], 0, 5)) ?> - <?= e(substr($jadwal['jam_pulang'], 0, 5)) ?> WIB</strong>
                     <span class="block sm:inline">(Toleransi Telat <?= (int)$jadwal['toleransi_telat'] ?> menit &bull; Hari Kerja: <?= e(formatHariKerja($jadwal['hari_kerja'])) ?>)</span>
                 </p>
             </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-2.5 shrink-0 w-full lg:w-auto">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 pt-3.5 border-t border-white/15 w-full">
             <a href="<?= e(url('pages/qr_absen.php')) ?>"
-               class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs sm:text-sm font-bold shadow transition">
+               class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs sm:text-sm font-bold shadow transition whitespace-nowrap">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 3h3m3 0h-3m0 0v3m0-3v-3" />
                 </svg>
                 <span>Absen QR Code</span>
             </a>
             <a href="<?= e(url('pages/absen_manual.php')) ?>"
-               class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs sm:text-sm font-bold shadow transition">
+               class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs sm:text-sm font-bold shadow transition whitespace-nowrap">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -204,14 +204,14 @@ require_once __DIR__ . '/layout_header.php';
                 <span>Absen Manual</span>
             </a>
             <a href="<?= e(url('pages/dinas_luar.php')) ?>"
-               class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs sm:text-sm font-bold shadow transition">
+               class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs sm:text-sm font-bold shadow transition whitespace-nowrap">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                 </svg>
                 <span>Dinas Luar</span>
             </a>
             <a href="<?= e(url('pages/izin_cuti.php')) ?>"
-               class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-white text-xs sm:text-sm font-bold shadow transition">
+               class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-white text-xs sm:text-sm font-bold shadow transition whitespace-nowrap">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
@@ -219,7 +219,7 @@ require_once __DIR__ . '/layout_header.php';
             </a>
             <?php if ($isAdminOrKades): ?>
                 <a href="<?= e(url('pages/qr_display.php')) ?>"
-                   class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white border border-white/25 text-xs sm:text-sm font-semibold transition">
+                   class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white border border-white/25 text-xs sm:text-sm font-semibold transition whitespace-nowrap">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                     </svg>
@@ -228,7 +228,7 @@ require_once __DIR__ . '/layout_header.php';
             <?php endif; ?>
             <?php if ($currentUser['role'] === 'admin'): ?>
                 <a href="<?= e(url('pages/fingerprint_import.php')) ?>"
-                   class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white border border-white/25 text-xs sm:text-sm font-semibold transition">
+                   class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-white border border-white/25 text-xs sm:text-sm font-semibold transition whitespace-nowrap">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07" />
                     </svg>

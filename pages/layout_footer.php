@@ -90,5 +90,9 @@ function togglePasswordVisibility(inputId, btn) {
     }
 }
 </script>
+<script src="<?= e(url('assets/js/pwa.js?v=1')) ?>"
+        data-sw-url="<?= e(url('sw.js')) ?>"
+        data-sw-scope="<?= e(url('')) ?>"
+        defer></script>
 </body>
 </html>

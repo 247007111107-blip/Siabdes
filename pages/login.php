@@ -19,6 +19,13 @@ $bgKantorUrl  = url('assets/img/kantor_desa_neglasari.jpg');
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login | <?= e(APP_FULL_NAME) ?></title>
     <link rel="icon" type="image/png" href="<?= e(url(APP_LOGO)) ?>">
+    <link rel="manifest" href="<?= e(url('manifest.webmanifest')) ?>">
+    <link rel="apple-touch-icon" href="<?= e(url('assets/img/icons/apple-touch-icon.png')) ?>">
+    <meta name="theme-color" content="#064e3b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SIABDES">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="<?= e(url('assets/css/style.css?v=2')) ?>">
 </head>
@@ -119,6 +126,14 @@ $bgKantorUrl  = url('assets/img/kantor_desa_neglasari.jpg');
                 </button>
             </form>
 
+            <button type="button" onclick="installSiabdesApp()"
+                    class="js-pwa-install-btn hidden mt-3 w-full py-2.5 px-4 rounded-xl border-2 border-emerald-700 text-emerald-800 hover:bg-emerald-50 font-bold text-sm flex items-center justify-center gap-2 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+                </svg>
+                <span>Install Aplikasi SIABDES di HP</span>
+            </button>
+
             <div class="mt-5 text-center text-sm text-slate-600">
                 Belum memiliki akun? Hubungi <strong class="text-slate-800">Admin / Operator Desa Neglasari</strong> untuk pendaftaran perangkat desa.
             </div>
@@ -142,5 +157,9 @@ $bgKantorUrl  = url('assets/img/kantor_desa_neglasari.jpg');
         }
     }
     </script>
+    <script src="<?= e(url('assets/js/pwa.js?v=1')) ?>"
+            data-sw-url="<?= e(url('sw.js')) ?>"
+            data-sw-scope="<?= e(url('')) ?>"
+            defer></script>
 </body>
 </html>

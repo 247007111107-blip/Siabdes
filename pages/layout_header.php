@@ -80,6 +80,13 @@ $flash = getFlash();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($pageTitle) ?> | <?= e(APP_FULL_NAME) ?></title>
     <link rel="icon" type="image/png" href="<?= e(url(APP_LOGO)) ?>">
+    <link rel="manifest" href="<?= e(url('manifest.webmanifest')) ?>">
+    <link rel="apple-touch-icon" href="<?= e(url('assets/img/icons/apple-touch-icon.png')) ?>">
+    <meta name="theme-color" content="#064e3b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SIABDES">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="<?= e(url('assets/css/style.css?v=3')) ?>">
 </head>
@@ -328,6 +335,14 @@ $flash = getFlash();
                     </div>
                 </div>
                 <div class="flex items-center gap-2.5 sm:gap-3 text-sm shrink-0">
+                    <button type="button" onclick="installSiabdesApp()"
+                            class="js-pwa-install-btn hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-emerald-950 font-bold text-xs shadow-sm transition"
+                            title="Install SIABDES sebagai aplikasi di perangkat ini">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+                        </svg>
+                        <span>Install App</span>
+                    </button>
                     <span class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-emerald-700 to-teal-700 text-white shadow-sm font-semibold text-xs sm:text-sm">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z" />

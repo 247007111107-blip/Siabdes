@@ -1,0 +1,77 @@
+{
+  "name": "SIABDES - Absensi Desa Neglasari",
+  "short_name": "SIABDES",
+  "description": "Sistem Informasi Absensi Hybrid Pemerintah Desa Neglasari, Kecamatan Jatiwaras, Kabupaten Tasikmalaya.",
+  "id": "./",
+  "start_url": "./index.php",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#064e3b",
+  "theme_color": "#064e3b",
+  "lang": "id",
+  "dir": "ltr",
+  "categories": ["government", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "assets/img/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/img/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/img/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Absen QR Code",
+      "short_name": "Absen QR",
+      "description": "Pindai QR Code Kantor Desa untuk absen masuk atau pulang",
+      "url": "./pages/qr_absen.php",
+      "icons": [
+        {
+          "src": "assets/img/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Absen Manual",
+      "short_name": "Manual",
+      "description": "Ajukan absen manual atau datang terlambat",
+      "url": "./pages/absen_manual.php",
+      "icons": [
+        {
+          "src": "assets/img/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Jadwal Sholat",
+      "short_name": "Sholat",
+      "description": "Lihat jadwal sholat wilayah Tasikmalaya",
+      "url": "./jadwal_sholat.php",
+      "icons": [
+        {
+          "src": "assets/img/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

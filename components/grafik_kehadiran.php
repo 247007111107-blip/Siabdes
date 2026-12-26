@@ -10,8 +10,17 @@ if (!isset($pdo) || !function_exists('e')) {
     require_once $gkRoot . '/config/function.php';
 }
 
-$gkUser         = $currentUser ?? ($_SESSION['user'] ?? null);
-$gkIsAdminKades = $gkUser && in_array($gkUser['role'], ['admin', 'kepala_desa'], true);
+// Wajib login & larang akses langsung ke file komponen lewat URL browser
+if (empty($_SESSION['user']['id']) || !isset($currentUser)) {
+    $currentUser = requireLogin();
+}
+if (isset($_SERVER['SCRIPT_FILENAME']) && realpath(__FILE__) === realpath((string)$_SERVER['SCRIPT_FILENAME'])) {
+    http_response_code(403);
+    exit('Akses langsung ke file komponen tidak diizinkan.');
+}
+
+$gkUser         = $currentUser;
+$gkIsAdminKades = in_array($gkUser['role'], ['admin', 'kepala_desa'], true);
 $gkToday        = date('Y-m-d');
 $gkStart30      = date('Y-m-d', strtotime('-29 days'));
 
@@ -450,10 +459,23 @@ $gkChartPayload = htmlspecialchars(json_encode($gkSeries30, JSON_UNESCAPED_UNICO
                     dot.setAttribute('r', '6.5');
                     if (!tip) return;
                     var d = p.data;
-                    tip.innerHTML =
-                        '<div class="font-bold text-amber-300">' + d.full_date + '</div>' +
-                        '<div class="mt-1 text-white font-semibold">Kehadiran: ' + d.pct + '% (' + d.hadir + '/' + d.total + ')</div>' +
-                        '<div class="text-slate-300 mt-0.5">Tepat waktu: ' + d.tepat_waktu + ' &bull; Telat: ' + d.terlambat + '</div>';
+                    tip.textContent = '';
+
+                    var row1 = document.createElement('div');
+                    row1.className = 'font-bold text-amber-300';
+                    row1.textContent = String(d.full_date || '');
+
+                    var row2 = document.createElement('div');
+                    row2.className = 'mt-1 text-white font-semibold';
+                    row2.textContent = 'Kehadiran: ' + Number(d.pct || 0) + '% (' + Number(d.hadir || 0) + '/' + Number(d.total || 0) + ')';
+
+                    var row3 = document.createElement('div');
+                    row3.className = 'text-slate-300 mt-0.5';
+                    row3.textContent = 'Tepat waktu: ' + Number(d.tepat_waktu || 0) + ' • Telat: ' + Number(d.terlambat || 0);
+
+                    tip.appendChild(row1);
+                    tip.appendChild(row2);
+                    tip.appendChild(row3);
                     tip.classList.remove('hidden');
 
                     var rect = svg.getBoundingClientRect();

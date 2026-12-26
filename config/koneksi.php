@@ -16,9 +16,9 @@ define('APP_LOGO', 'assets/img/logo_desa_neglasari.png?v=2');
 
 // Konfigurasi Database XAMPP (Default: root tanpa password)
 define('DB_HOST', 'localhost');
-define('DB_NAME', 'siabdes_neglasari');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+define('DB_NAME', 'siabdesm_neglasari');
+define('DB_USER', 'siabdesm_Neglasari');
+define('DB_PASS', 'neglasari62');
 define('DB_CHARSET', 'utf8mb4');
 
 // Base URL otomatis (mendukung instalasi di subfolder htdocs/siabdes, root domain, maupun tunnel HTTPS seperti Cloudflare/ngrok/localhost.run)
